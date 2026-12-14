@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mg-primary: #3B3689;
+  --mg-secondary: #7371AD;
+  --mg-sage: #9AA781;
+  --mg-lavender: #F3F0F8;
+  --mg-amber: #E7C34A;
+}
+
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+body {
+  font-family: 'Lora', 'Times New Roman', serif;
+  background-color: var(--mg-lavender);
+  color: #1e293b;
+  overflow-x: hidden;
+}
+
+html[dir="rtl"] body {
+  font-family: 'Noto Kufi Arabic', 'Lora', serif;
+}
+
+h1, h2, .font-display {
+  font-family: 'Abril Fatface', serif;
+  letter-spacing: 0.01em;
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] .font-display {
+  font-family: 'Noto Kufi Arabic', 'Abril Fatface', serif;
+}
+
+.font-data,
+table,
+input,
+select,
+textarea,
+.metric-value {
+  font-family: 'Inter', Arial, sans-serif;
+}
+
+input, select, textarea {
+  font-size: 16px;
+}
+
+@media (min-width: 768px) {
+  input, select, textarea {
+    font-size: 0.875rem;
+  }
+}
+
+.mg-card {
+  @apply bg-white rounded-2xl shadow-sm border border-[#3B3689]/10;
+}
+
+.mg-btn-primary {
+  @apply min-h-[44px] bg-[#3B3689] active:scale-[0.98] hover:bg-[#2f2b70] text-white font-sans font-medium px-5 py-2.5 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50;
+}
+
+.mg-btn-secondary {
+  @apply min-h-[44px] bg-[#7371AD] active:scale-[0.98] hover:bg-[#5e5c96] text-white font-sans font-medium px-4 py-2 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2;
+}
+
+.mg-btn-amber {
+  @apply min-h-[44px] bg-[#E7C34A] active:scale-[0.98] hover:bg-[#d8b439] text-[#231f58] font-sans font-semibold px-4 py-2 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2;
+}
+
+.mg-btn-sage {
+  @apply min-h-[44px] bg-[#9AA781] active:scale-[0.98] hover:bg-[#84926b] text-white font-sans font-medium px-4 py-2 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

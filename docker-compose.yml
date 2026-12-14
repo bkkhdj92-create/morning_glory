@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: morning-glory-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: morning_glory
+      POSTGRES_USER: morning_glory
+      POSTGRES_PASSWORD: morning_glory_secret
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U morning_glory -d morning_glory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: morning-glory-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/morning_glory
+      SPRING_DATASOURCE_USERNAME: morning_glory
+      SPRING_DATASOURCE_PASSWORD: morning_glory_secret
+      APP_JWT_SECRET: MorningGloryTetouanMoroccoSuperSecretKeyForJwtSigning2026!
+      APP_IOT_DEVICE_KEY: MG-TETOUAN-IOT-KEY-2026
+      APP_CHAT_MODE: ${APP_CHAT_MODE:-MOCK}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:4200,http://localhost:80,http://localhost
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: morning-glory-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "4200:80"
+
+volumes:
+  postgres_data:

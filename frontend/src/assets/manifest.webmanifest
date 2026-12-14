@@ -1,0 +1,9 @@
+{
+  "name": "Morning Glory — Jardinage Intelligent",
+  "short_name": "Morning Glory",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3F0F8",
+  "theme_color": "#3B3689",
+  "orientation": "portrait"
+}
