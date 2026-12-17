@@ -161,3 +161,9 @@ curl -X POST http://localhost:8080/api/iot/ingest \
 5. **Assistant IA (`/app/assistant` ou widget flottant):** Demandez *« Dois-je arroser aujourd'hui ? »* — le bot lit l'humidité réelle de vos zones en base. Demandez *« Feuilles jaunes sur mes rosiers »* pour voir apparaître le bouton **« Faire intervenir un jardinier »**.
 6. **Jardiniers & Rapports d'Eau (`/app/water-reports`, `/app/gardeners`):** Consultez les économies en litres et MAD, exportez le CSV, puis réservez une intervention terrain.
 7. **Console Admin (`/admin/overview`):** Déconnectez-vous et cliquez sur **Démo Admin** pour piloter les KPIs globaux, assigner un jardinier à la demande créée, gérer le catalogue plantes et provisionner de nouveaux capteurs ESP32.
+
+---
+
+## Base de données complète (V4–V12)
+
+Régions et villes du Maroc, 73 plantes, 28 maladies et ravageurs, recommandations par ville, arrosage personnalisé, historique de diagnostics, favoris, chatbot et projets de jardin : voir **[docs/DATABASE.md](docs/DATABASE.md)** (installation, schéma, tests, provenance des données) et **[docs/AI_SCANNER.md](docs/AI_SCANNER.md)** (scanner IA). Tests : `scripts/test_db.sh`.

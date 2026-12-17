@@ -1,0 +1,21 @@
+# Dépendances et builds (ne jamais commiter)
+node_modules/
+target/
+dist/
+.angular/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Secrets et configuration locale
+.env
+*.local
+
+# Fichiers générés / volumineux
+scripts/out/
+data/
+uploads/
+*.log
