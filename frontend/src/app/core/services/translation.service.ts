@@ -1,34 +1,33 @@
 import { Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
 import { LanguagePref } from '../models/api.models';
+import frDict from '../../../assets/i18n/fr.json';
+import arDict from '../../../assets/i18n/ar.json';
 
 @Injectable({ providedIn: 'root' })
 export class TranslationService {
   private readonly STORAGE_KEY = 'mg_lang';
-  readonly currentLang = signal<LanguagePref>('FR');
-  private readonly dictionary = signal<Record<string, any>>({});
+  private readonly dicts: Record<LanguagePref, Record<string, any>> = {
+    FR: frDict as Record<string, any>,
+    AR: arDict as Record<string, any>
+  };
 
-  constructor(private http: HttpClient) {
+  readonly currentLang = signal<LanguagePref>('FR');
+  private readonly dictionary = signal<Record<string, any>>(this.dicts.FR);
+
+  constructor() {
     const saved = (localStorage.getItem(this.STORAGE_KEY) as LanguagePref | null) || 'FR';
-    this.setLanguage(saved);
+    this.setLanguage(saved === 'AR' ? 'AR' : 'FR');
   }
 
-  async setLanguage(lang: LanguagePref): Promise<void> {
+  setLanguage(lang: LanguagePref): void {
     this.currentLang.set(lang);
-    localStorage.setItem(this.STORAGE_KEY, lang);
+    this.dictionary.set(this.dicts[lang]);
+    try {
+      localStorage.setItem(this.STORAGE_KEY, lang);
+    } catch {}
     const html = document.documentElement;
     html.lang = lang === 'AR' ? 'ar' : 'fr';
     html.dir = lang === 'AR' ? 'rtl' : 'ltr';
-
-    try {
-      const data = await firstValueFrom(
-        this.http.get<Record<string, any>>(`/assets/i18n/${lang.toLowerCase()}.json`)
-      );
-      this.dictionary.set(data);
-    } catch {
-      // Fallback silencieux si le dictionnaire est en cours de chargement
-    }
   }
 
   toggleLanguage(): void {
@@ -42,7 +41,13 @@ export class TranslationService {
       if (node && typeof node === 'object' && part in node) {
         node = node[part];
       } else {
-        return key;
+        // fallback FR before ever returning raw key
+        let fb: any = this.dicts.FR;
+        for (const fp of parts) {
+          if (fb && typeof fb === 'object' && fp in fb) fb = fb[fp];
+          else return key;
+        }
+        return typeof fb === 'string' ? fb : key;
       }
     }
     return typeof node === 'string' ? node : key;

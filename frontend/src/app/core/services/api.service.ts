@@ -4,12 +4,20 @@ import { Observable } from 'rxjs';
 import {
   AdminStatsDto,
   AdminUserDto,
+  AiModelStatusDto,
   AlertDto,
+  BotanicalDiseaseDto,
+  BotanicalPlantDetailDto,
+  BotanicalPlantSummaryDto,
   CameraDiagnosisResponse,
   ChatMessageDto,
   ChatReplyResponse,
+  CityDto,
   DashboardResponse,
   DeviceDto,
+  DiagnosisHistoryDto,
+  ExtendedStatsDto,
+  GardenDesignDto,
   GardenDto,
   GardenPlantDto,
   GardenerRequestDto,
@@ -177,5 +185,96 @@ export class ApiService {
 
   updateAdminDevice(id: number, payload: { status?: string; protocol?: string; streamUrl?: string }): Observable<DeviceDto> {
     return this.http.put<DeviceDto>(`/api/admin/devices/${id}`, payload);
+  }
+
+  // Garden Extras (update/delete, plants delete, designs CRUD)
+  updateGarden(id: number, payload: { name: string; city: string; surfaceM2: number }): Observable<GardenDto> {
+    return this.http.put<GardenDto>(`/api/client/gardens/${id}`, payload);
+  }
+
+  deleteGarden(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/client/gardens/${id}`);
+  }
+
+  deleteZone(zoneId: number): Observable<void> {
+    return this.http.delete<void>(`/api/client/zones/${zoneId}`);
+  }
+
+  deleteGardenPlant(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/client/garden-plants/${id}`);
+  }
+
+  getGardenDesigns(gardenId?: number): Observable<GardenDesignDto[]> {
+    const params = gardenId ? new HttpParams().set('gardenId', gardenId) : undefined;
+    return this.http.get<GardenDesignDto[]>('/api/client/garden-designs', { params });
+  }
+
+  createGardenDesign(payload: { gardenId: number; name: string; notes?: string; layout: any }): Observable<GardenDesignDto> {
+    return this.http.post<GardenDesignDto>('/api/client/garden-designs', payload);
+  }
+
+  updateGardenDesign(id: number, payload: { name?: string; notes?: string; layout?: any }): Observable<any> {
+    return this.http.put(`/api/client/garden-designs/${id}`, payload);
+  }
+
+  deleteGardenDesign(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/client/garden-designs/${id}`);
+  }
+
+  // Botanical Knowledge Base (PostgreSQL V4-V12 tables)
+  getBotanicalPlants(filters?: { category?: string; waterNeed?: string; sunLevel?: string; q?: string }): Observable<BotanicalPlantSummaryDto[]> {
+    let params = new HttpParams();
+    if (filters?.category) params = params.set('category', filters.category);
+    if (filters?.waterNeed) params = params.set('waterNeed', filters.waterNeed);
+    if (filters?.sunLevel) params = params.set('sunLevel', filters.sunLevel);
+    if (filters?.q) params = params.set('q', filters.q);
+    return this.http.get<BotanicalPlantSummaryDto[]>('/api/botanical/plants', { params });
+  }
+
+  getBotanicalPlantDetail(id: number): Observable<BotanicalPlantDetailDto> {
+    return this.http.get<BotanicalPlantDetailDto>(`/api/botanical/plants/${id}`);
+  }
+
+  getBotanicalCategories(): Observable<{ code: string; nameFr: string; nameAr: string; nameEn: string }[]> {
+    return this.http.get<{ code: string; nameFr: string; nameAr: string; nameEn: string }[]>('/api/botanical/categories');
+  }
+
+  getBotanicalCities(): Observable<CityDto[]> {
+    return this.http.get<CityDto[]>('/api/botanical/cities');
+  }
+
+  getBotanicalDiseases(q?: string): Observable<BotanicalDiseaseDto[]> {
+    const params = q ? new HttpParams().set('q', q) : undefined;
+    return this.http.get<BotanicalDiseaseDto[]>('/api/botanical/diseases', { params });
+  }
+
+  getAiModelsStatus(): Observable<AiModelStatusDto[]> {
+    return this.http.get<AiModelStatusDto[]>('/api/botanical/ai-status');
+  }
+
+  getDiagnosisHistory(): Observable<DiagnosisHistoryDto[]> {
+    return this.http.get<DiagnosisHistoryDto[]>('/api/iot/cameras/history');
+  }
+
+  // Admin Diseases & Extended Stats
+  getAdminExtendedStats(): Observable<ExtendedStatsDto> {
+    return this.http.get<ExtendedStatsDto>('/api/admin/extended-stats');
+  }
+
+  getAdminDiseases(q?: string): Observable<BotanicalDiseaseDto[]> {
+    const params = q ? new HttpParams().set('q', q) : undefined;
+    return this.http.get<BotanicalDiseaseDto[]>('/api/admin/diseases', { params });
+  }
+
+  createAdminDisease(payload: Partial<BotanicalDiseaseDto>): Observable<any> {
+    return this.http.post('/api/admin/diseases', payload);
+  }
+
+  updateAdminDisease(id: number, payload: Partial<BotanicalDiseaseDto>): Observable<any> {
+    return this.http.put(`/api/admin/diseases/${id}`, payload);
+  }
+
+  deleteAdminDisease(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/diseases/${id}`);
   }
 }

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220" role="img" aria-label="Morning Glory Logo">
+  <defs>
+    <linearGradient id="mgPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#764BB5"/>
+      <stop offset="55%" stop-color="#59358F"/>
+      <stop offset="100%" stop-color="#3C2066"/>
+    </linearGradient>
+    <linearGradient id="mgGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6EA676"/>
+      <stop offset="100%" stop-color="#3F7A4D"/>
+    </linearGradient>
+    <radialGradient id="mgFlower" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FFFDF7"/>
+      <stop offset="22%" stop-color="#B99AE8"/>
+      <stop offset="72%" stop-color="#6C41AD"/>
+      <stop offset="100%" stop-color="#4A287C"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Soft halo backdrop -->
+  <circle cx="110" cy="110" r="88" fill="#F3EDFC" opacity="0.65"/>
+
+  <!-- Botanical wreath arc -->
+  <path d="M52,162 C22,126 24,68 62,38 C98,10 156,16 184,54 C208,88 202,138 172,166 C140,194 94,194 64,174"
+        fill="none" stroke="url(#mgGreen)" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M48,148 C34,116 40,74 68,48 C100,20 148,24 174,56"
+        fill="none" stroke="#59358F" stroke-width="1.2" stroke-linecap="round" opacity="0.45"/>
+
+  <!-- Bottom swoosh -->
+  <path d="M36,154 C76,128 142,128 186,150 C150,152 84,158 36,154 Z"
+        fill="url(#mgPurple)" opacity="0.22"/>
+
+  <!-- Botanical leaves top-left -->
+  <path d="M74,34 C56,28 48,40 58,48 C68,54 78,44 74,34 Z" fill="url(#mgGreen)" opacity="0.9"/>
+  <path d="M98,24 C86,14 78,24 84,34 C92,40 102,32 98,24 Z" fill="#7FB586" opacity="0.85"/>
+  <!-- Botanical leaves bottom-right -->
+  <path d="M168,162 C182,158 186,146 176,142 C166,138 158,150 168,162 Z" fill="url(#mgGreen)" opacity="0.9"/>
+  <path d="M148,176 C158,184 166,176 160,166 C154,158 144,166 148,176 Z" fill="#7FB586" opacity="0.85"/>
+  <path d="M58,164 C42,162 38,150 48,146 C58,142 64,154 58,164 Z" fill="#5D9667" opacity="0.85"/>
+
+  <!-- Monogram MG -->
+  <text x="108" y="136" text-anchor="middle"
+        font-family="'Playfair Display', 'Georgia', 'Times New Roman', serif"
+        font-size="88" font-weight="700" letter-spacing="-4"
+        fill="url(#mgPurple)">MG</text>
+
+  <!-- Morning Glory Flower Top Left -->
+  <g transform="translate(86, 36) rotate(-18) scale(0.9)">
+    <path d="M0,-22 C14,-22 24,-10 22,4 C20,18 6,24 -4,20 C-18,16 -24,2 -18,-10 C-14,-20 -6,-22 0,-22 Z" fill="url(#mgFlower)"/>
+    <path d="M0,-22 L0,20 M-18,-8 L16,10 M16,-12 L-16,10" stroke="#EFE6FC" stroke-width="1" opacity="0.55"/>
+    <circle cx="0" cy="0" r="4.5" fill="#FFFBE8"/>
+  </g>
+  <g transform="translate(64, 52) rotate(-42) scale(0.55)">
+    <path d="M0,-22 C14,-22 24,-10 22,4 C20,18 6,24 -4,20 C-18,16 -24,2 -18,-10 C-14,-20 -6,-22 0,-22 Z" fill="url(#mgFlower)"/>
+    <circle cx="0" cy="0" r="4.5" fill="#FFFBE8"/>
+  </g>
+
+  <!-- Morning Glory Flower Bottom Right -->
+  <g transform="translate(174, 134) rotate(22) scale(0.75)">
+    <path d="M0,-22 C14,-22 24,-10 22,4 C20,18 6,24 -4,20 C-18,16 -24,2 -18,-10 C-14,-20 -6,-22 0,-22 Z" fill="url(#mgFlower)"/>
+    <path d="M0,-22 L0,20 M-18,-8 L16,10 M16,-12 L-16,10" stroke="#EFE6FC" stroke-width="1" opacity="0.55"/>
+    <circle cx="0" cy="0" r="4.5" fill="#FFFBE8"/>
+  </g>
+</svg>

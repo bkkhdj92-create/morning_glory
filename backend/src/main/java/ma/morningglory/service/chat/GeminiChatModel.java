@@ -20,12 +20,14 @@ public class GeminiChatModel implements ChatModel {
     private final RestClient restClient;
     private final String apiKey;
     private final String model;
-    private final MockChatModel fallbackModel = new MockChatModel();
+    private final MockChatModel fallbackModel;
 
     public GeminiChatModel(@Value("${app.gemini.api-key:}") String apiKey,
-                           @Value("${app.gemini.model:gemini-1.5-flash}") String model) {
+                           @Value("${app.gemini.model:gemini-1.5-flash}") String model,
+                           org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.apiKey = apiKey;
         this.model = model;
+        this.fallbackModel = new MockChatModel(jdbc);
         this.restClient = RestClient.builder()
                 .baseUrl("https://generativelanguage.googleapis.com")
                 .build();

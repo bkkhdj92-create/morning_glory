@@ -202,3 +202,160 @@ export interface AdminUserDto {
   gardenCount: number;
   createdAt: string;
 }
+
+export interface BotanicalPlantSummaryDto {
+  id: number;
+  slug: string;
+  scientificName: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionFr: string;
+  flowerColors: string[];
+  growthDuration?: string;
+  idealTempMinC?: number;
+  idealTempMaxC?: number;
+  humidityPref: string;
+  waterNeed: 'LOW' | 'MEDIUM' | 'HIGH';
+  droughtTolerance: string;
+  isIndoor: boolean;
+  isOutdoor: boolean;
+  isToxic: boolean;
+  toxicityNote?: string;
+  originNote?: string;
+  verificationStatus: string;
+  categoryCode: string;
+  categoryFr: string;
+  categoryAr: string;
+  sunLevel?: string;
+  sunMinHours?: number;
+  sunMaxHours?: number;
+  maintenanceInstructions?: string;
+  fertilizerRecommendation?: string;
+  pruningInstructions?: string;
+  imageUrl?: string;
+  priceMad?: number;
+  diseaseCount: number;
+  soilNames?: string;
+}
+
+export interface BotanicalDiseaseDto {
+  id: number;
+  code: string;
+  diseaseType: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn?: string;
+  scientificName?: string;
+  descriptionFr: string;
+  affectedParts?: string[];
+  warningSigns: string;
+  severityLevel: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  verificationStatus?: string;
+  affectedPlantsCount?: number;
+  symptoms?: string[];
+  causes?: string[];
+  solutions?: { solutionType: string; description: string; safetyNote?: string }[];
+  preventions?: string[];
+  susceptibility?: string;
+  notes?: string;
+}
+
+export interface BotanicalPlantDetailDto extends BotanicalPlantSummaryDto {
+  catalogId?: number;
+  sunNotes?: string;
+  frostMinC?: number;
+  heatMaxC?: number;
+  rainfallMinMm?: number;
+  rainfallMaxMm?: number;
+  climateNotes?: string;
+  waterRequirements: {
+    season: string;
+    intervalDays: number;
+    moisturePreference: string;
+    volumeLMin?: number;
+    volumeLMax?: number;
+    notes?: string;
+  }[];
+  soils: {
+    code: string;
+    nameFr: string;
+    nameAr?: string;
+    phMin?: number;
+    phMax?: number;
+    drainage: string;
+    notes?: string;
+  }[];
+  seasons: { seasonType: string; months: number[]; notes?: string }[];
+  diseases: BotanicalDiseaseDto[];
+  regions: { nameFr: string; nameAr: string; presence: string }[];
+}
+
+export interface AiModelStatusDto {
+  id: number;
+  code: string;
+  name: string;
+  task: string;
+  provider: string;
+  endpointEnv?: string;
+  version?: string;
+  trainingData?: string;
+  minConfidence?: number;
+  isActive: boolean;
+  notes?: string;
+}
+
+export interface DiagnosisHistoryDto {
+  id: number;
+  gardenId?: number;
+  gardenName?: string;
+  imageUrl: string;
+  diagnosisResult: string;
+  status: string;
+  confidenceScore?: number;
+  modelCode?: string;
+  recommendations?: string;
+  diagnosisDate: string;
+}
+
+export interface GardenDesignElement {
+  id: string;
+  type: 'flower' | 'tree' | 'lawn' | 'decor' | 'sensor' | 'light' | 'irrigation';
+  label: string;
+  icon: string;
+  color: string;
+  x: number;
+  y: number;
+  size: number;
+}
+
+export interface GardenDesignDto {
+  id: number;
+  gardenId: number;
+  gardenName?: string;
+  name: string;
+  notes?: string;
+  layout: {
+    widthM: number;
+    lengthM: number;
+    elements: GardenDesignElement[];
+  };
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ExtendedStatsDto {
+  botanicalPlantsCount: number;
+  diseasesCount: number;
+  chatbotKnowledgeCount: number;
+  citiesCount: number;
+  gardenDesignsCount: number;
+  activeAiModelsCount: number;
+}
+
+export interface CityDto {
+  id: number;
+  nameFr: string;
+  nameAr: string;
+  regionFr: string;
+}

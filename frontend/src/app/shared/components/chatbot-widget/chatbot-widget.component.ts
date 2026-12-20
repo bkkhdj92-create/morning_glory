@@ -11,65 +11,62 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
   standalone: true,
   imports: [CommonModule, FormsModule, TranslatePipe],
   template: `
-    <div class="fixed bottom-[76px] end-3 lg:bottom-5 lg:end-5 z-50">
+    <div class="fixed bottom-[76px] end-4 lg:bottom-6 lg:end-6 z-50">
       @if (isOpen()) {
-        <div class="w-[calc(100vw-24px)] sm:w-[370px] h-[72dvh] max-h-[520px] bg-white rounded-3xl shadow-2xl border border-[#3B3689]/20 flex flex-col overflow-hidden">
-          <div class="bg-[#3B3689] text-white px-4 py-3.5 flex items-center justify-between">
-            <div>
-              <p class="font-display text-base leading-tight">{{ 'CLIENT.CHAT_TITLE' | translate }}</p>
-              <p class="text-[11px] text-[#E7C34A] font-data mt-0.5 truncate max-w-[240px]">
-                {{ contextBanner() || 'Connecté à votre jardin' }}
-              </p>
+        <div class="w-[calc(100vw-32px)] sm:w-[375px] h-[70dvh] max-h-[530px] bg-white rounded-[2rem] shadow-[0_24px_60px_-15px_rgba(89,53,143,0.35)] border border-[#59358F]/15 flex flex-col overflow-hidden fade-in-up">
+          <div class="bg-gradient-to-r from-[#59358F] to-[#6E45AA] text-white px-4 py-3.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="/assets/images/morning-glory-logo.svg" alt="MG" class="w-9 h-9 bg-white rounded-full p-0.5 shrink-0">
+              <div class="min-w-0">
+                <p class="font-display text-sm font-bold leading-tight truncate">{{ 'CLIENT.CHAT_TITLE' | translate }}</p>
+                <p class="text-[10px] text-[#E9DDF7] truncate">{{ contextBanner() || 'Mode MOCK · PostgreSQL' }}</p>
+              </div>
             </div>
             <button (click)="isOpen.set(false)" aria-label="Fermer"
-                    class="w-9 h-9 rounded-full bg-white/10 text-white hover:bg-white/20 flex items-center justify-center text-base font-bold">✕</button>
+                    class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold shrink-0">✕</button>
           </div>
 
-          <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-[#F3F0F8]/60">
+          <div class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-[#F3EDFC]/55">
             @for (m of messages(); track m.id) {
               <div [class]="m.sender === 'USER' ? 'flex justify-end' : 'flex justify-start'">
                 <div [class]="m.sender === 'USER'
-                  ? 'bg-[#3B3689] text-white rounded-2xl rounded-ee-sm px-3.5 py-2.5 text-sm max-w-[84%]'
-                  : 'bg-white text-slate-800 border border-[#3B3689]/10 rounded-2xl rounded-es-sm px-3.5 py-2.5 text-sm max-w-[86%] shadow-sm whitespace-pre-line'">
+                  ? 'bg-[#59358F] text-white rounded-2xl rounded-ee-sm px-3.5 py-2.5 text-sm max-w-[84%]'
+                  : 'bg-white text-[#292044] border border-[#59358F]/10 rounded-2xl rounded-es-sm px-3.5 py-2.5 text-sm max-w-[86%] shadow-sm whitespace-pre-line'">
                   {{ m.messageText }}
                 </div>
               </div>
             }
             @if (sending()) {
-              <div class="text-xs text-[#7371AD] italic px-2">Analyse des capteurs en cours...</div>
+              <div class="text-xs text-[#6E6288] italic px-2">Recherche dans la base Morning Glory...</div>
             }
             @if (suggestGardener()) {
-              <div class="pt-1">
-                <button (click)="goToGardeners()" class="mg-btn-amber w-full text-xs py-2.5">
-                  🌿 {{ 'CLIENT.ASK_GARDENER_CTA' | translate }}
-                </button>
-              </div>
+              <button (click)="goToGardeners()" class="mg-btn-amber w-full text-xs py-2.5">
+                🛠️ {{ 'CLIENT.ASK_GARDENER_CTA' | translate }}
+              </button>
             }
           </div>
 
-          <div class="px-3 py-2 bg-white border-t border-slate-100 flex gap-2 overflow-x-auto no-scrollbar">
+          <div class="px-3 py-2 bg-white border-t border-[#59358F]/10 flex gap-1.5 overflow-x-auto no-scrollbar">
             @for (q of quickPrompts; track q) {
-              <button (click)="send(q)"
-                      class="shrink-0 text-xs font-data bg-[#F3F0F8] active:bg-[#7371AD]/30 text-[#3B3689] px-3 py-1.5 rounded-full transition">
+              <button (click)="send(q)" class="shrink-0 text-[11px] font-medium bg-[#F3EDFC] hover:bg-[#E9DDF7] text-[#59358F] px-3 py-1.5 rounded-full">
                 {{ q }}
               </button>
             }
           </div>
 
-          <form (ngSubmit)="send()" class="p-2.5 bg-white border-t border-slate-200 flex gap-2">
-            <input [(ngModel)]="draft" name="draft" type="text"
-                   placeholder="Question sur votre jardin..."
-                   class="flex-1 text-sm font-data border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-[#3B3689]">
-            <button type="submit" [disabled]="sending() || !draft.trim()" class="mg-btn-primary px-4 py-2 text-sm shrink-0">
+          <form (ngSubmit)="send()" class="p-2.5 bg-white border-t border-[#59358F]/10 flex gap-2">
+            <input [(ngModel)]="draft" name="draft" type="text" placeholder="Question..."
+                   class="mg-input py-2 min-h-[42px] text-sm flex-1">
+            <button type="submit" [disabled]="sending() || !draft.trim()" class="mg-btn-primary px-4 py-2 min-h-[42px] text-xs shrink-0">
               Envoyer
             </button>
           </form>
         </div>
       } @else {
         <button (click)="open()"
-                class="bg-[#3B3689] active:scale-95 text-white rounded-full w-14 h-14 sm:w-auto sm:h-auto sm:px-5 sm:py-3 shadow-xl flex items-center justify-center gap-2 border-2 border-[#E7C34A] transition-transform">
-          <span class="text-2xl sm:text-xl">🤖</span>
-          <span class="hidden sm:inline font-sans text-sm font-semibold">{{ 'CLIENT.CHAT_TITLE' | translate }}</span>
+                class="bg-gradient-to-r from-[#59358F] to-[#6E45AA] hover:scale-105 active:scale-95 text-white rounded-full w-14 h-14 sm:w-auto sm:h-auto sm:px-5 sm:py-3 shadow-[0_14px_30px_-8px_rgba(89,53,143,0.6)] flex items-center justify-center gap-2 transition-transform">
+          <span class="text-xl">💬</span>
+          <span class="hidden sm:inline text-sm font-semibold">Assistant MG</span>
         </button>
       }
     </div>
@@ -87,9 +84,10 @@ export class ChatbotWidgetComponent implements OnInit {
 
   draft = '';
   readonly quickPrompts = [
-    'Dois-je arroser aujourd\'hui ?',
-    'Y a-t-il des alertes ?',
-    'Feuilles jaunes sur mes rosiers'
+    'Dois-je arroser ?',
+    'Quels services ?',
+    'Parle-moi de la lavande',
+    'Oïdium'
   ];
 
   ngOnInit(): void {
@@ -103,7 +101,7 @@ export class ChatbotWidgetComponent implements OnInit {
 
   private loadContextAndHistory(): void {
     this.api.getChatContext().subscribe({
-      next: (ctx) => this.contextBanner.set(`Connecté : ${ctx.primaryGardenName} (${ctx.zoneCount} zones)`),
+      next: (ctx) => this.contextBanner.set(`${ctx.primaryGardenName} (${ctx.zoneCount} zones)`),
       error: () => {}
     });
     this.api.getChatHistory().subscribe({
@@ -121,7 +119,7 @@ export class ChatbotWidgetComponent implements OnInit {
     this.api.sendChatMessage(text).subscribe({
       next: (res) => {
         this.messages.update((prev) => [...prev, res.userMessage, res.botMessage]);
-        this.contextBanner.set(`Connecté : ${res.gardenContextSummary}`);
+        this.contextBanner.set(res.gardenContextSummary);
         this.suggestGardener.set(res.suggestGardenerAction);
         this.sending.set(false);
       },

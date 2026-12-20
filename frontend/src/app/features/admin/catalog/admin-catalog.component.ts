@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
@@ -12,7 +12,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
   template: `
     <div class="space-y-5">
       <div class="flex flex-wrap justify-between items-center gap-3">
-        <h2 class="font-display text-xl sm:text-2xl text-[#3B3689]">{{ 'ADMIN.CATALOG_TITLE' | translate }}</h2>
+        <h2 class="font-display text-xl sm:text-2xl text-[#59358F]">{{ 'ADMIN.CATALOG_TITLE' | translate }}</h2>
         <button (click)="startCreate()" class="mg-btn-primary text-xs">+ Ajouter une plante</button>
       </div>
 
@@ -88,12 +88,12 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
             <div class="flex items-center gap-3 min-w-0">
               <img [src]="p.imageUrl" [alt]="p.nameFr" class="w-14 h-14 rounded-xl object-cover shrink-0">
               <div class="min-w-0">
-                <p class="font-sans font-bold text-sm text-[#3B3689] truncate">{{ p.nameFr }}</p>
+                <p class="font-sans font-bold text-sm text-[#59358F] truncate">{{ p.nameFr }}</p>
                 <p class="font-data text-xs text-slate-500">{{ p.category }} · {{ p.waterNeed }} · {{ p.priceMad }} MAD</p>
               </div>
             </div>
             <div class="flex flex-col gap-1.5 shrink-0">
-              <button (click)="editPlant(p)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-[#F3F0F8] text-[#3B3689] font-semibold">Éditer</button>
+              <button (click)="editPlant(p)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-[#F3EDFC] text-[#59358F] font-semibold">Éditer</button>
               <button (click)="deletePlant(p.id)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 font-semibold">Suppr.</button>
             </div>
           </div>
@@ -104,7 +104,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
       <div class="hidden lg:block mg-card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="bg-[#F3F0F8] text-[#3B3689] font-data text-xs uppercase">
+            <thead class="bg-[#F3EDFC] text-[#59358F] font-data text-xs uppercase">
               <tr>
                 <th class="px-5 py-3 text-start">Plante</th>
                 <th class="px-5 py-3 text-start">Catégorie</th>
@@ -119,7 +119,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
                   <td class="px-5 py-3 flex items-center gap-3">
                     <img [src]="p.imageUrl" [alt]="p.nameFr" class="w-10 h-10 rounded-lg object-cover">
                     <div>
-                      <p class="font-semibold text-[#3B3689]">{{ p.nameFr }}</p>
+                      <p class="font-semibold text-[#59358F]">{{ p.nameFr }}</p>
                       <p class="text-xs text-slate-500">{{ p.nameAr }} · {{ p.scientificName }}</p>
                     </div>
                   </td>
@@ -127,7 +127,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
                   <td class="px-5 py-3">{{ p.waterNeed }}</td>
                   <td class="px-5 py-3 font-semibold">{{ p.priceMad }} MAD</td>
                   <td class="px-5 py-3 space-x-2">
-                    <button (click)="editPlant(p)" class="text-xs text-[#3B3689] font-semibold hover:underline">Modifier</button>
+                    <button (click)="editPlant(p)" class="text-xs text-[#59358F] font-semibold hover:underline">Modifier</button>
                     <button (click)="deletePlant(p.id)" class="text-xs text-red-600 font-semibold hover:underline">Supprimer</button>
                   </td>
                 </tr>

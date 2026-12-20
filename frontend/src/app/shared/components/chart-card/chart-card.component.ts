@@ -7,7 +7,7 @@ import Chart, { ChartConfiguration, ChartType } from 'chart.js/auto';
   template: `
     <div class="mg-card p-5 h-full flex flex-col">
       @if (title) {
-        <h3 class="font-display text-lg text-[#3B3689] mb-3">{{ title }}</h3>
+        <h3 class="font-display text-lg font-bold text-[#292044] mb-3">{{ title }}</h3>
       }
       <div class="relative flex-1 min-h-[240px]">
         <canvas #canvas></canvas>
@@ -57,14 +57,15 @@ export class ChartCardComponent implements AfterViewInit, OnChanges, OnDestroy {
           legend: {
             position: 'bottom',
             labels: {
-              font: { family: 'Inter, sans-serif', size: 12 }
+              font: { family: 'Plus Jakarta Sans, Inter, sans-serif', size: 12 },
+              color: '#292044'
             }
           }
         },
         scales: this.chartType === 'doughnut' || this.chartType === 'pie' ? undefined : {
           y: {
             beginAtZero: true,
-            grid: { color: 'rgba(59, 54, 137, 0.08)' }
+            grid: { color: 'rgba(89, 53, 143, 0.08)' }
           },
           x: {
             grid: { display: false }

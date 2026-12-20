@@ -2,35 +2,28 @@ package ma.morningglory.service;
 
 import ma.morningglory.dto.IotDtos.CameraDiagnosisResponse;
 import ma.morningglory.exception.ApiException;
-import ma.morningglory.model.Alert;
 import ma.morningglory.model.Garden;
-import ma.morningglory.model.Zone;
-import ma.morningglory.model.enums.AlertSeverity;
-import ma.morningglory.model.enums.AlertType;
-import ma.morningglory.repository.AlertRepository;
 import ma.morningglory.repository.GardenRepository;
-import ma.morningglory.repository.ZoneRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class CameraAiService {
 
     private final GardenRepository gardenRepository;
-    private final ZoneRepository zoneRepository;
-    private final AlertRepository alertRepository;
+    private final JdbcTemplate jdbc;
 
-    public CameraAiService(GardenRepository gardenRepository,
-                           ZoneRepository zoneRepository,
-                           AlertRepository alertRepository) {
+    public CameraAiService(GardenRepository gardenRepository, JdbcTemplate jdbc) {
         this.gardenRepository = gardenRepository;
-        this.zoneRepository = zoneRepository;
-        this.alertRepository = alertRepository;
+        this.jdbc = jdbc;
     }
 
     @Transactional
@@ -45,74 +38,86 @@ public class CameraAiService {
                 : gardenRepository.findByIdAndUserId(gardenId, userId)
                         .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Accès refusé à ce jardin."));
 
-        Zone zone = null;
-        if (zoneId != null) {
-            zone = zoneRepository.findById(zoneId).orElse(null);
-        } else {
-            List<Zone> zones = zoneRepository.findByGardenIdOrderByIdAsc(garden.getId());
-            if (!zones.isEmpty()) {
-                zone = zones.get(0);
-            }
+        // Vérification réelle en base de données : existe-t-il un modèle IA actif ?
+        List<Map<String, Object>> activeModels = jdbc.queryForList("""
+            SELECT code, name, version, provider, endpoint_env
+              FROM ai_models
+             WHERE task IN ('DISEASE_CLASSIFICATION', 'SPECIES_IDENTIFICATION')
+               AND is_active = TRUE
+             ORDER BY id ASC
+            """);
+
+        String originalName = (file != null && file.getOriginalFilename() != null && !file.getOriginalFilename().isBlank())
+                ? file.getOriginalFilename()
+                : (frameSource != null && !frameSource.isBlank() ? frameSource : "photo-utilisateur");
+        String safeImageRef = "upload://" + originalName.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+        String status = "MODEL_UNAVAILABLE";
+        String healthLabel = "Diagnostic IA indisponible";
+        String detectedCondition = activeModels.isEmpty()
+                ? "Aucun modèle de vision IA n'est actuellement actif"
+                : "Modèle enregistré mais service d'inférence externe non connecté";
+        String treatmentAdvice = "Pour garantir votre sécurité agronomique, Morning Glory ne génère jamais de diagnostic inventé ou aléatoire. "
+                + "Les modèles enregistrés en base (plantvillage-cnn, plantid-api) sont actuellement inactifs (is_active = FALSE). "
+                + "En attendant l'activation d'un modèle IA entraîné (PlantVillage/PlantDoc) ou d'une API externe configurée, "
+                + "consultez le guide officiel des 28 maladies dans la base ou demandez l'intervention d'un jardinier terrain.";
+
+        String modelCode = null;
+        String modelVersion = null;
+        if (!activeModels.isEmpty()) {
+            Map<String, Object> m = activeModels.get(0);
+            modelCode = (String) m.get("code");
+            modelVersion = (String) m.get("version");
         }
 
-        String hint = ((file != null && file.getOriginalFilename() != null ? file.getOriginalFilename() : "") + " "
-                + (frameSource != null ? frameSource : "")).toLowerCase();
-
-        String status;
-        String healthLabel;
-        String detectedCondition;
-        int confidencePct;
-        String treatmentAdvice;
-        boolean alertCreated = false;
-
-        if (hint.contains("oidium") || hint.contains("mildew") || hint.contains("blanc") || hint.contains("malade") || hint.contains("disease")) {
-            status = "DISEASE_DETECTED";
-            healthLabel = "Anomalie fongique détectée";
-            detectedCondition = "Oïdium poudreux (Erysiphales)";
-            confidencePct = 92;
-            treatmentAdvice = "Éviter d'arroser le feuillage le soir, tailler les feuilles fortement atteintes et appliquer une pulvérisation douce au soufre mouillable ou bicarbonate (5g/L).";
-            alertCreated = createDiseaseAlert(garden, zone, detectedCondition);
-        } else if (hint.contains("jaune") || hint.contains("yellow") || hint.contains("chlorose") || hint.contains("sec") || hint.contains("dry")) {
-            status = "WARNING";
-            healthLabel = "Stress hydrique ou chlorose";
-            detectedCondition = "Carence légère en fer / Stress hydrique";
-            confidencePct = 88;
-            treatmentAdvice = "Vérifier le drainage de la zone et programmer un apport de chélate de fer. Maintenir une humidité entre 35% et 48%.";
-            alertCreated = createDiseaseAlert(garden, zone, detectedCondition);
-        } else if (hint.contains("puceron") || hint.contains("aphid") || hint.contains("insect")) {
-            status = "DISEASE_DETECTED";
-            healthLabel = "Ravageur détecté";
-            detectedCondition = "Colonie de pucerons verts sur jeunes pousses";
-            confidencePct = 90;
-            treatmentAdvice = "Pulvériser du savon noir dilué à 3% tôt le matin et favoriser la présence de coccinelles auxiliaires.";
-            alertCreated = createDiseaseAlert(garden, zone, detectedCondition);
-        } else {
-            status = "HEALTHY";
-            healthLabel = "Feuillage sain et vigoureux";
-            detectedCondition = "Aucune maladie détectée";
-            confidencePct = 96;
-            treatmentAdvice = "Vos plantes présentent une excellente vitalité chlorophyllienne. Continuez le programme d'irrigation prédictive actuel.";
-        }
+        // Enregistrement honnête dans diagnosis_history (conformément à docs/AI_SCANNER.md)
+        jdbc.update("""
+            INSERT INTO diagnosis_history (user_id, garden_id, image_url, diagnosis_result, status, confidence_score, model_code, model_version, recommendations)
+            VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?)
+            """,
+                userId,
+                garden.getId(),
+                safeImageRef,
+                detectedCondition,
+                status,
+                modelCode,
+                modelVersion,
+                treatmentAdvice
+        );
 
         return new CameraDiagnosisResponse(
                 status,
                 healthLabel,
                 detectedCondition,
-                confidencePct,
+                0,
                 treatmentAdvice,
-                alertCreated,
+                false,
                 Instant.now()
         );
     }
 
-    private boolean createDiseaseAlert(Garden garden, Zone zone, String condition) {
-        Alert alert = new Alert();
-        alert.setGarden(garden);
-        alert.setZone(zone);
-        alert.setAlertType(AlertType.PLANT_DISEASE);
-        alert.setSeverity(AlertSeverity.WARNING);
-        alert.setMessage("Diagnostic caméra IA : " + condition + (zone != null ? " (" + zone.getName() + ")" : ""));
-        alertRepository.save(alert);
-        return true;
+    public List<Map<String, Object>> getDiagnosisHistory(Long userId) {
+        return jdbc.query("""
+            SELECT dh.id, dh.garden_id, g.name AS garden_name, dh.image_url, dh.diagnosis_result,
+                   dh.status, dh.confidence_score, dh.model_code, dh.recommendations, dh.diagnosis_date
+              FROM diagnosis_history dh
+              LEFT JOIN gardens g ON g.id = dh.garden_id
+             WHERE dh.user_id = ?
+             ORDER BY dh.diagnosis_date DESC
+             LIMIT 20
+            """, (rs, rn) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", rs.getLong("id"));
+            m.put("gardenId", rs.getObject("garden_id"));
+            m.put("gardenName", rs.getString("garden_name"));
+            m.put("imageUrl", rs.getString("image_url"));
+            m.put("diagnosisResult", rs.getString("diagnosis_result"));
+            m.put("status", rs.getString("status"));
+            m.put("confidenceScore", rs.getBigDecimal("confidence_score"));
+            m.put("modelCode", rs.getString("model_code"));
+            m.put("recommendations", rs.getString("recommendations"));
+            m.put("diagnosisDate", rs.getTimestamp("diagnosis_date").toInstant().toString());
+            return m;
+        }, userId);
     }
 }

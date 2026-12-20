@@ -3,38 +3,51 @@
 @tailwind utilities;
 
 :root {
-  --mg-primary: #3B3689;
-  --mg-secondary: #7371AD;
-  --mg-sage: #9AA781;
-  --mg-lavender: #F3F0F8;
-  --mg-amber: #E7C34A;
+  --mg-primary: #59358F;
+  --mg-primary-dark: #432570;
+  --mg-primary-light: #7853AE;
+  --mg-lavender: #F3EDFC;
+  --mg-soft: #E9DDF7;
+  --mg-white: #FFFFFF;
+  --mg-ink: #292044;
+  --mg-muted: #6E6288;
+  --mg-green: #4B8B59;
+  --mg-green-soft: #EAF5EC;
+  --mg-amber: #D9B24C;
 }
 
 html, body {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+  scroll-behavior: smooth;
 }
 
 body {
-  font-family: 'Lora', 'Times New Roman', serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', Arial, sans-serif;
   background-color: var(--mg-lavender);
-  color: #1e293b;
+  color: var(--mg-ink);
   overflow-x: hidden;
 }
 
 html[dir="rtl"] body {
-  font-family: 'Noto Kufi Arabic', 'Lora', serif;
+  font-family: 'Noto Kufi Arabic', 'Plus Jakarta Sans', sans-serif;
 }
 
-h1, h2, .font-display {
-  font-family: 'Abril Fatface', serif;
-  letter-spacing: 0.01em;
+h1, h2, h3.font-display, .font-display {
+  font-family: 'Playfair Display', 'Lora', Georgia, serif;
+  letter-spacing: -0.01em;
 }
 
 html[dir="rtl"] h1,
 html[dir="rtl"] h2,
 html[dir="rtl"] .font-display {
-  font-family: 'Noto Kufi Arabic', 'Abril Fatface', serif;
+  font-family: 'Noto Kufi Arabic', 'Playfair Display', serif;
+  letter-spacing: 0;
+}
+
+.font-serif-italic {
+  font-family: 'Lora', Georgia, serif;
+  font-style: italic;
 }
 
 .font-data,
@@ -43,7 +56,7 @@ input,
 select,
 textarea,
 .metric-value {
-  font-family: 'Inter', Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Inter', Arial, sans-serif;
 }
 
 input, select, textarea {
@@ -57,23 +70,65 @@ input, select, textarea {
 }
 
 .mg-card {
-  @apply bg-white rounded-2xl shadow-sm border border-[#3B3689]/10;
+  @apply bg-white rounded-3xl border border-[#59358F]/10 shadow-[0_8px_30px_-12px_rgba(89,53,143,0.12)] transition-shadow duration-200;
+}
+
+.mg-card-hover {
+  @apply mg-card hover:shadow-[0_16px_38px_-14px_rgba(89,53,143,0.20)] hover:-translate-y-0.5 transition-all duration-200;
+}
+
+.mg-pill {
+  @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold;
 }
 
 .mg-btn-primary {
-  @apply min-h-[44px] bg-[#3B3689] active:scale-[0.98] hover:bg-[#2f2b70] text-white font-sans font-medium px-5 py-2.5 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50;
+  @apply min-h-[44px] bg-gradient-to-r from-[#59358F] to-[#6E45AA] hover:from-[#4A2B79] hover:to-[#59358F] active:scale-[0.98] text-white font-sans font-semibold px-5 py-2.5 rounded-full transition-all duration-150 inline-flex items-center justify-center gap-2 shadow-[0_8px_20px_-8px_rgba(89,53,143,0.55)] disabled:opacity-50 disabled:cursor-not-allowed;
 }
 
 .mg-btn-secondary {
-  @apply min-h-[44px] bg-[#7371AD] active:scale-[0.98] hover:bg-[#5e5c96] text-white font-sans font-medium px-4 py-2 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2;
+  @apply min-h-[44px] bg-[#E9DDF7] hover:bg-[#DECFF2] active:scale-[0.98] text-[#59358F] font-sans font-semibold px-5 py-2.5 rounded-full transition-all duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50;
 }
 
-.mg-btn-amber {
-  @apply min-h-[44px] bg-[#E7C34A] active:scale-[0.98] hover:bg-[#d8b439] text-[#231f58] font-sans font-semibold px-4 py-2 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2;
+.mg-btn-outline {
+  @apply min-h-[44px] bg-white hover:bg-[#F3EDFC] active:scale-[0.98] text-[#59358F] border border-[#59358F]/25 font-sans font-semibold px-5 py-2.5 rounded-full transition-all duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50;
+}
+
+.mg-btn-green {
+  @apply min-h-[44px] bg-[#4B8B59] hover:bg-[#3F764B] active:scale-[0.98] text-white font-sans font-semibold px-5 py-2.5 rounded-full transition-all duration-150 inline-flex items-center justify-center gap-2 shadow-sm disabled:opacity-50;
 }
 
 .mg-btn-sage {
-  @apply min-h-[44px] bg-[#9AA781] active:scale-[0.98] hover:bg-[#84926b] text-white font-sans font-medium px-4 py-2 rounded-xl transition-all duration-150 inline-flex items-center justify-center gap-2;
+  @apply min-h-[44px] bg-[#EAF5EC] hover:bg-[#D7ECD9] active:scale-[0.98] text-[#2F6A3C] border border-[#4B8B59]/25 font-sans font-semibold px-4 py-2 rounded-full transition-all duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50;
+}
+
+.mg-btn-amber {
+  @apply min-h-[44px] bg-[#FBF2D6] hover:bg-[#F5E4AF] active:scale-[0.98] text-[#6A5010] border border-[#D9B24C]/40 font-sans font-semibold px-4 py-2 rounded-full transition-all duration-150 inline-flex items-center justify-center gap-2 disabled:opacity-50;
+}
+
+.mg-input {
+  @apply w-full min-h-[46px] px-4 py-2.5 rounded-2xl border border-[#59358F]/15 bg-white text-[#292044] placeholder:text-[#988DAE] focus:outline-none focus:border-[#59358F] focus:ring-2 focus:ring-[#59358F]/15 transition;
+}
+
+.mg-botanical-bg {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(233, 221, 247, 0.9), transparent 46%),
+    radial-gradient(circle at 88% 82%, rgba(234, 245, 236, 0.7), transparent 42%),
+    #F3EDFC;
+}
+
+.fade-in-up {
+  animation: fadeInUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

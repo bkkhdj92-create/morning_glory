@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ApiService } from '../../../core/services/api.service';
 import { AdminUserDto } from '../../../core/models/api.models';
@@ -10,7 +10,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
   imports: [CommonModule, TranslatePipe],
   template: `
     <div class="space-y-5">
-      <h2 class="font-display text-xl sm:text-2xl text-[#3B3689]">{{ 'ADMIN.USERS_TITLE' | translate }}</h2>
+      <h2 class="font-display text-xl sm:text-2xl text-[#59358F]">{{ 'ADMIN.USERS_TITLE' | translate }}</h2>
 
       <!-- Mobile User Cards (< lg) -->
       <div class="grid gap-3 lg:hidden">
@@ -18,23 +18,23 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
           <div class="mg-card p-4 space-y-2.5">
             <div class="flex justify-between items-start gap-2">
               <div>
-                <p class="font-sans font-bold text-[#3B3689]">{{ u.fullName }}</p>
+                <p class="font-sans font-bold text-[#59358F]">{{ u.fullName }}</p>
                 <p class="font-data text-xs text-slate-500">{{ u.email }} · {{ u.city }}</p>
               </div>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-data font-semibold"
-                    [class]="u.role === 'ROLE_ADMIN' ? 'bg-[#E7C34A] text-[#231f58]' : 'bg-[#F3F0F8] text-[#3B3689]'">
+                    [class]="u.role === 'ROLE_ADMIN' ? 'bg-[#D9B24C] text-[#292044]' : 'bg-[#F3EDFC] text-[#59358F]'">
                 {{ u.role }}
               </span>
             </div>
             <div class="flex items-center justify-between pt-1">
-              <span class="font-data text-xs" [class]="u.enabled ? 'text-[#9AA781] font-semibold' : 'text-red-600 font-semibold'">
+              <span class="font-data text-xs" [class]="u.enabled ? 'text-[#4B8B59] font-semibold' : 'text-red-600 font-semibold'">
                 {{ u.enabled ? '● Actif' : '● Désactivé' }} · {{ u.gardenCount }} jardin(s)
               </span>
               <div class="flex gap-2">
-                <button (click)="toggleEnabled(u)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-[#F3F0F8] text-[#3B3689] font-semibold">
+                <button (click)="toggleEnabled(u)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-[#F3EDFC] text-[#59358F] font-semibold">
                   {{ u.enabled ? 'Désactiver' : 'Activer' }}
                 </button>
-                <button (click)="toggleRole(u)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-[#7371AD]/15 text-[#3B3689] font-semibold">
+                <button (click)="toggleRole(u)" class="text-xs font-data px-2.5 py-1.5 rounded-lg bg-[#6E6288]/15 text-[#59358F] font-semibold">
                   Rôle
                 </button>
               </div>
@@ -47,7 +47,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
       <div class="hidden lg:block mg-card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="bg-[#F3F0F8] text-[#3B3689] font-data text-xs uppercase">
+            <thead class="bg-[#F3EDFC] text-[#59358F] font-data text-xs uppercase">
               <tr>
                 <th class="px-5 py-3 text-start">Nom & Ville</th>
                 <th class="px-5 py-3 text-start">Email</th>
@@ -61,27 +61,27 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
               @for (u of users(); track u.id) {
                 <tr>
                   <td class="px-5 py-3.5">
-                    <p class="font-semibold text-[#3B3689]">{{ u.fullName }}</p>
+                    <p class="font-semibold text-[#59358F]">{{ u.fullName }}</p>
                     <p class="text-xs text-slate-500">{{ u.city }}</p>
                   </td>
                   <td class="px-5 py-3.5">{{ u.email }}</td>
                   <td class="px-5 py-3.5">{{ u.gardenCount }}</td>
                   <td class="px-5 py-3.5">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                          [class]="u.role === 'ROLE_ADMIN' ? 'bg-[#E7C34A] text-[#231f58]' : 'bg-[#F3F0F8] text-[#3B3689]'">
+                          [class]="u.role === 'ROLE_ADMIN' ? 'bg-[#D9B24C] text-[#292044]' : 'bg-[#F3EDFC] text-[#59358F]'">
                       {{ u.role }}
                     </span>
                   </td>
                   <td class="px-5 py-3.5">
-                    <span [class]="u.enabled ? 'text-[#9AA781] font-semibold' : 'text-red-600 font-semibold'">
+                    <span [class]="u.enabled ? 'text-[#4B8B59] font-semibold' : 'text-red-600 font-semibold'">
                       {{ u.enabled ? 'Actif' : 'Désactivé' }}
                     </span>
                   </td>
                   <td class="px-5 py-3.5 space-x-3">
-                    <button (click)="toggleEnabled(u)" class="text-xs text-[#3B3689] font-semibold hover:underline">
+                    <button (click)="toggleEnabled(u)" class="text-xs text-[#59358F] font-semibold hover:underline">
                       {{ u.enabled ? 'Désactiver' : 'Activer' }}
                     </button>
-                    <button (click)="toggleRole(u)" class="text-xs text-[#7371AD] font-semibold hover:underline">
+                    <button (click)="toggleRole(u)" class="text-xs text-[#6E6288] font-semibold hover:underline">
                       Basculer rôle
                     </button>
                   </td>

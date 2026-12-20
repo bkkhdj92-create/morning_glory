@@ -19,6 +19,7 @@ ma\morningglory\dto\IotDtos$CameraDiagnosisResponse.class
 ma\morningglory\dto\IotDtos$IotIngestRequest.class
 ma\morningglory\model\Alert.class
 ma\morningglory\dto\GardenDtos$CreateZoneRequest.class
+ma\morningglory\controller\GardenExtrasController.class
 ma\morningglory\dto\GardenDtos$GardenPlantDto.class
 ma\morningglory\repository\AlertRepository.class
 ma\morningglory\service\CameraAiService.class
@@ -82,6 +83,7 @@ ma\morningglory\security\JwtAuthenticationFilter.class
 ma\morningglory\model\SensorReading.class
 ma\morningglory\dto\CatalogAndAdminDtos$UpdateGardenerRequestAdminDto.class
 ma\morningglory\service\chat\GardenContextService.class
+ma\morningglory\controller\BotanicalController.class
 ma\morningglory\dto\AuthDtos$LoginRequest.class
 ma\morningglory\repository\GardenRepository.class
 ma\morningglory\dto\GardenDtos$AlertDto.class
@@ -90,6 +92,7 @@ ma\morningglory\config\OpenApiConfig.class
 ma\morningglory\dto\GardenDtos$GardenDto.class
 ma\morningglory\repository\DeviceRepository.class
 ma\morningglory\security\JwtService.class
+ma\morningglory\service\BotanicalService.class
 ma\morningglory\model\Device.class
 ma\morningglory\model\GardenPlant.class
 ma\morningglory\repository\SensorReadingRepository.class

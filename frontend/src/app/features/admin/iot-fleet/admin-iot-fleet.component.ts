@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
@@ -12,7 +12,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
   template: `
     <div class="space-y-5">
       <div class="flex flex-wrap justify-between items-center gap-3">
-        <h2 class="font-display text-xl sm:text-2xl text-[#3B3689]">{{ 'ADMIN.IOT_FLEET_TITLE' | translate }}</h2>
+        <h2 class="font-display text-xl sm:text-2xl text-[#59358F]">{{ 'ADMIN.IOT_FLEET_TITLE' | translate }}</h2>
         <button (click)="showAdd.set(!showAdd())" class="mg-btn-primary text-xs">+ Provisionner ESP32</button>
       </div>
 
@@ -53,18 +53,18 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
           <div class="mg-card p-4 space-y-2.5">
             <div class="flex justify-between items-start gap-2">
               <div>
-                <p class="font-data font-bold text-sm text-[#3B3689]">{{ d.deviceUid }}</p>
+                <p class="font-data font-bold text-sm text-[#59358F]">{{ d.deviceUid }}</p>
                 <p class="font-data text-xs text-slate-500">{{ d.gardenName }} · {{ d.zoneName }}</p>
               </div>
               <span class="px-2.5 py-0.5 rounded-full text-xs font-data font-semibold"
-                    [class]="d.status === 'ONLINE' ? 'bg-[#9AA781]/25 text-[#231f58]' : 'bg-amber-100 text-amber-800'">
+                    [class]="d.status === 'ONLINE' ? 'bg-[#4B8B59]/25 text-[#292044]' : 'bg-amber-100 text-amber-800'">
                 {{ d.status }}
               </span>
             </div>
             <p class="font-data text-xs text-slate-600">{{ d.deviceType }} ({{ d.protocol }})</p>
             <div class="flex items-center justify-between gap-2 pt-1">
-              <code class="bg-[#F3F0F8] px-2.5 py-1 rounded-lg text-[11px] font-data">{{ d.deviceApiKey }}</code>
-              <button (click)="toggleMaintenance(d)" class="text-xs font-data text-[#3B3689] font-semibold px-3 py-1.5 rounded-lg bg-[#F3F0F8]">
+              <code class="bg-[#F3EDFC] px-2.5 py-1 rounded-lg text-[11px] font-data">{{ d.deviceApiKey }}</code>
+              <button (click)="toggleMaintenance(d)" class="text-xs font-data text-[#59358F] font-semibold px-3 py-1.5 rounded-lg bg-[#F3EDFC]">
                 {{ d.status === 'ONLINE' ? 'Maintenance' : 'ONLINE' }}
               </button>
             </div>
@@ -76,7 +76,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
       <div class="hidden lg:block mg-card overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
-            <thead class="bg-[#F3F0F8] text-[#3B3689] font-data text-xs uppercase">
+            <thead class="bg-[#F3EDFC] text-[#59358F] font-data text-xs uppercase">
               <tr>
                 <th class="px-5 py-3 text-start">UID</th>
                 <th class="px-5 py-3 text-start">Client / Jardin</th>
@@ -89,21 +89,21 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
             <tbody class="divide-y divide-slate-100 font-data">
               @for (d of devices(); track d.id) {
                 <tr>
-                  <td class="px-5 py-3 font-semibold text-[#3B3689]">{{ d.deviceUid }}</td>
+                  <td class="px-5 py-3 font-semibold text-[#59358F]">{{ d.deviceUid }}</td>
                   <td class="px-5 py-3">
                     <p>{{ d.gardenName }} · {{ d.zoneName }}</p>
                     <p class="text-xs text-slate-500">{{ d.ownerEmail }}</p>
                   </td>
                   <td class="px-5 py-3">{{ d.deviceType }} ({{ d.protocol }})</td>
-                  <td class="px-5 py-3 text-xs"><code class="bg-[#F3F0F8] px-2 py-1 rounded">{{ d.deviceApiKey }}</code></td>
+                  <td class="px-5 py-3 text-xs"><code class="bg-[#F3EDFC] px-2 py-1 rounded">{{ d.deviceApiKey }}</code></td>
                   <td class="px-5 py-3">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                          [class]="d.status === 'ONLINE' ? 'bg-[#9AA781]/25 text-[#231f58]' : 'bg-amber-100 text-amber-800'">
+                          [class]="d.status === 'ONLINE' ? 'bg-[#4B8B59]/25 text-[#292044]' : 'bg-amber-100 text-amber-800'">
                       {{ d.status }}
                     </span>
                   </td>
                   <td class="px-5 py-3">
-                    <button (click)="toggleMaintenance(d)" class="text-xs text-[#3B3689] font-semibold hover:underline">
+                    <button (click)="toggleMaintenance(d)" class="text-xs text-[#59358F] font-semibold hover:underline">
                       {{ d.status === 'ONLINE' ? 'Mettre en maintenance' : 'Remettre ONLINE' }}
                     </button>
                   </td>
