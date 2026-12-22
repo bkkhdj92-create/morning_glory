@@ -1,6 +1,6 @@
 # Base de données Morning Glory (PostgreSQL)
 
-Migrations Flyway **V1 à V12** dans `backend/src/main/resources/db/migration/`. V1–V3 sont celles du projet d'origine (inchangées) ; **V4–V12 sont ajoutées** et ne modifient aucune table existante de façon destructive (uniquement des colonnes ajoutées).
+Migrations Flyway **V1 à V16** dans `backend/src/main/resources/db/migration/`. **V1–V12** sont conservées strictement inchangées (checksums Flyway intacts) ; **V13–V16** ajoutent de façon additive et idempotente les extensions de l'itération 2 (sans suppression de table ni perte de données).
 
 | Migration | Contenu |
 |---|---|
@@ -13,15 +13,21 @@ Migrations Flyway **V1 à V12** dans `backend/src/main/resources/db/migration/`.
 | V10 | **données** : 28 maladies/ravageurs, liens avec 226 couples plante-maladie, modèles IA (inactifs), mapping des classes PlantVillage |
 | V11 | **données** : 20 fiches de connaissance du chatbot (FR/AR/EN) |
 | V12 | fonctions `recommend_plants()`, `watering_recommendation()`, vues `v_city_climate`, `v_disease_overview` |
+| V13 | rôles `ROLE_PRO` + langue `EN` (`users`), `professional_profiles`, `services` (8 services FR/AR/EN), `service_coverage` (96 liens), `service_requests` (`customer_type` B2C/B2B, migration douce de `gardener_requests`) et `service_request_status_history` |
+| V14 | colonnes i18n/bénéfices/sel/endémisme (`plants`, `diseases`, `soil_types` + sol `SALINE`, `cities`), `plant_health_precautions`, `region_soil_profiles`, `region_water_profiles`, 6 nouvelles sources officielles (`TO_VERIFY` / `retrieved_at IS NULL`) et 6 nouvelles catégories botaniques |
+| V15 | **données** (générée par `scripts/seed/generate_v15_iteration2.py`) : extension à **194 plantes** (FR/AR/EN), 46 précautions santé (`TO_VERIFY`), 21 profils de sols et 12 profils eau (qualitatifs, `TO_VERIFY`) |
+| V16 | **données** : enrichissement multilingue de `chatbot_knowledge` (**40 fiches** : 22 FR, 9 AR, 9 EN) |
+
+> **Comptages vérifiés après application V1→V16 (57 tables + 2 vues)** : `users` (3 préservés), `gardens` (3), `plants` (194, 16 catégories), `diseases` (28), `regions` (12), `cities` (69), `soil_types` (8), `data_sources` (17), `services` (8), `service_coverage` (96), `service_requests` (1 migrée depuis `gardener_requests`), `service_request_status_history` (1), `plant_health_precautions` (46), `region_soil_profiles` (21), `region_water_profiles` (12), `chatbot_knowledge` (40).
 
 ## Installation
 
-**Option A — recommandée (Flyway) :** créer une base vide, démarrer le backend ; Flyway applique tout.
+**Option A — recommandée (Flyway) :** créer une base vide, démarrer le backend avec les variables d'environnement requises (`SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_JWT_SECRET`) ; Flyway applique V1→V16.
 ```bash
 docker compose up -d postgres          # ou : créer la base avec backend/database/00_create_db.sql
 cd backend && mvn spring-boot:run
 ```
-**Option B — sans le backend (pgAdmin / DataGrip / psql) :** `scripts/init-db.ps1` (Windows) applique V1→V12. La base n'étant alors pas gérée par Flyway, démarrez ensuite le backend avec `SPRING_FLYWAY_BASELINE_VERSION=12`.
+**Option B — sans le backend (pgAdmin / DataGrip / psql) :** `scripts/init-db.ps1` (Windows) applique V1→V16. La base n'étant alors pas gérée par Flyway, démarrez ensuite le backend avec `SPRING_FLYWAY_BASELINE_VERSION=16`.
 
 Dans DataGrip ou pgAdmin : hôte `localhost`, port `5432`, base `morning_glory`, utilisateur `morning_glory` (mot de passe du `docker-compose.yml`).
 
@@ -73,8 +79,17 @@ erDiagram
   zones ||--o{ devices : capteurs
   devices ||--o{ sensor_readings : mesures
   users ||--o{ saved_recommendations : sauvegardes
+  users ||--o| professional_profiles : profil_b2b
+  services ||--o{ service_coverage : couverture
+  regions ||--o{ service_coverage : couvre
+  users ||--o{ service_requests : demandes
+  services ||--o{ service_requests : service
+  service_requests ||--o{ service_request_status_history : historique
+  plants ||--o{ plant_health_precautions : precautions_sante
+  regions ||--o{ region_soil_profiles : sols_region
+  regions ||--o| region_water_profiles : eau_region
 ```
-Les tables IoT et d'irrigation d'origine (`zones`, `devices`, `sensor_readings`, `irrigation_logs`, `alerts`, `gardener_requests`, `plants_catalog`) sont conservées ; `plants_catalog.plant_id` relie le catalogue commercial à la fiche botanique.
+Les tables IoT et d'irrigation d'origine (`zones`, `devices`, `sensor_readings`, `irrigation_logs`, `alerts`, `gardener_requests`, `plants_catalog`) sont conservées ; `plants_catalog.plant_id` relie le catalogue commercial à la fiche botanique. `service_requests.legacy_gardener_request_id` assure le lien idempotent avec l'ancienne table `gardener_requests`.
 
 ## Recommandations par ville
 `SELECT * FROM recommend_plants('Tétouan', 'MEDIUM', 'FULL_SUN', 'CLAY', NULL, 20);` (ville, eau disponible LOW/MEDIUM/HIGH, soleil, sol, catégorie, limite).

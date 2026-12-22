@@ -1,5 +1,25 @@
-export type Role = 'ROLE_USER' | 'ROLE_ADMIN';
-export type LanguagePref = 'FR' | 'AR';
+export type Role = 'ROLE_USER' | 'ROLE_PRO' | 'ROLE_ADMIN';
+export type LanguagePref = 'FR' | 'AR' | 'EN';
+
+export interface AuthConfigResponse {
+  demoMode: boolean;
+}
+
+export interface RegisterRequestPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  phone?: string;
+  city?: string;
+  languagePref?: LanguagePref;
+  accountType?: 'USER' | 'PRO';
+  companyName?: string;
+  activityType?: string;
+  regionId?: number | null;
+  cityId?: number | null;
+  website?: string;
+  companyDescription?: string;
+}
 
 export interface AuthResponse {
   token: string;
@@ -327,6 +347,8 @@ export interface GardenDesignElement {
   x: number;
   y: number;
   size: number;
+  plantId?: number;
+  rotationY?: number;
 }
 
 export interface GardenDesignDto {
@@ -358,4 +380,288 @@ export interface CityDto {
   nameFr: string;
   nameAr: string;
   regionFr: string;
+}
+
+// === Iteration 2 Platform DTOs ===
+
+export interface ServiceDto {
+  id: number;
+  code: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionFr: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  targetAudience: 'B2C' | 'B2B' | 'BOTH';
+  icon?: string;
+  active: boolean;
+  sortOrder: number;
+}
+
+export interface SaveServiceRequest {
+  code: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  descriptionFr: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  targetAudience: 'B2C' | 'B2B' | 'BOTH';
+  icon?: string;
+  active?: boolean;
+  sortOrder?: number;
+}
+
+export interface ProProfileDto {
+  id: number | null;
+  userId: number;
+  companyName: string;
+  activityType: string;
+  regionId?: number | null;
+  regionNameFr?: string | null;
+  cityId?: number | null;
+  cityLabel?: string | null;
+  phone?: string | null;
+  website?: string | null;
+  description?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface UpdateProProfileRequest {
+  companyName: string;
+  activityType: string;
+  regionId?: number | null;
+  cityId?: number | null;
+  cityLabel?: string;
+  phone?: string;
+  website?: string;
+  description?: string;
+}
+
+export type ServiceRequestStatus =
+  | 'PENDING'
+  | 'REVIEWING'
+  | 'ASSIGNED'
+  | 'IN_PROGRESS'
+  | 'COMPLETED'
+  | 'CANCELLED';
+
+export interface CreateServiceRequestDto {
+  serviceId?: number | null;
+  gardenId?: number | null;
+  projectType?: string;
+  title: string;
+  description?: string;
+  regionId?: number | null;
+  cityId?: number | null;
+  locationDetail?: string;
+  gardenDimensions?: string;
+  needs?: string;
+  preferredDate?: string | null;
+}
+
+export interface UpdateAdminServiceRequestDto {
+  status: ServiceRequestStatus;
+  assignedTeam?: string;
+  adminNotes?: string;
+  comment?: string;
+}
+
+export interface StatusHistoryEntryDto {
+  id: number;
+  oldStatus?: string | null;
+  newStatus: string;
+  changedBy?: number | null;
+  comment?: string | null;
+  changedAt: string;
+}
+
+export interface ServiceRequestDto {
+  id: number;
+  userId: number;
+  userFullName: string;
+  userEmail: string;
+  customerType: 'B2C' | 'B2B';
+  serviceId?: number | null;
+  serviceCode?: string | null;
+  serviceNameFr?: string | null;
+  gardenId?: number | null;
+  projectType?: string | null;
+  title: string;
+  description?: string | null;
+  regionId?: number | null;
+  regionCode?: string | null;
+  regionNameFr?: string | null;
+  cityId?: number | null;
+  cityNameFr?: string | null;
+  locationDetail?: string | null;
+  gardenDimensions?: string | null;
+  needs?: string | null;
+  preferredDate?: string | null;
+  status: ServiceRequestStatus;
+  assignedTeam?: string | null;
+  adminNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  history: StatusHistoryEntryDto[];
+}
+
+export interface PlantV2SummaryDto {
+  id: number;
+  slug: string;
+  scientificName: string;
+  name: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  description: string;
+  categoryCode: string;
+  categoryName: string;
+  waterNeed: string;
+  droughtTolerance: string;
+  saltTolerance: string;
+  sunLevel?: string;
+  isIndoor: boolean;
+  isOutdoor: boolean;
+  isToxic: boolean;
+  isEndemicMorocco: boolean;
+  matureSizeLabel?: string;
+  idealTempMinC?: number;
+  idealTempMaxC?: number;
+  benefits: string[];
+  maxPrecautionSeverity: string;
+  precautionCount: number;
+  precautionTypes: string[];
+  imageUrl?: string;
+  priceMad?: number;
+}
+
+export interface HealthPrecautionDto {
+  id: number;
+  precautionType: string;
+  severity: string;
+  noteFr: string;
+  noteAr: string;
+  noteEn: string;
+  sourceCode?: string;
+  sourceName?: string;
+  verificationStatus: string;
+}
+
+export interface RelatedPlantDto {
+  id: number;
+  slug: string;
+  scientificName: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  categoryCode: string;
+  waterNeed: string;
+}
+
+export interface RegionPresenceDto {
+  id: number;
+  code: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  presence: string;
+}
+
+export interface PlantExtrasDto {
+  plantId: number;
+  precautions: HealthPrecautionDto[];
+  benefits: string[];
+  relatedPlants: RelatedPlantDto[];
+  regions: RegionPresenceDto[];
+}
+
+export interface RegionSummaryDto {
+  id: number;
+  code: string;
+  nameFr: string;
+  nameAr: string;
+  nameEn: string;
+  capitalCity: string;
+  basinName?: string;
+  waterStressLevel?: string;
+  salinityHardnessLevel?: string;
+  cityCount: number;
+  soilCount: number;
+  verificationStatus: string;
+}
+
+export interface SoilDto {
+  id: number;
+  code: string;
+  nameFr: string;
+  nameAr?: string;
+  nameEn?: string;
+}
+
+export interface RegionSoilProfileDto {
+  id: number;
+  soilCode: string;
+  soilNameFr: string;
+  soilNameAr?: string;
+  soilNameEn?: string;
+  dominance: string;
+  textureFr?: string;
+  phNote?: string;
+  drainageLevel?: string;
+  salinityRisk?: string;
+  amendmentsFr?: string;
+  sourceCode?: string;
+  verificationStatus: string;
+}
+
+export interface RegionWaterProfileDto {
+  basinName?: string;
+  waterStressLevel?: string;
+  mainSourceFr?: string;
+  irrigationQualityFr?: string;
+  salinityHardnessLevel?: string;
+  restrictionsFr?: string;
+  savingMethodsFr?: string;
+  treatedWaterReuseFr?: string;
+  sourceCode?: string;
+  verificationStatus: string;
+}
+
+export interface RegionCityDto {
+  id: number;
+  slug: string;
+  nameFr: string;
+  nameAr?: string;
+  nameEn?: string;
+  climateZoneCode?: string;
+  climateZoneNameFr?: string;
+  isRegionalCapital: boolean;
+  tempMinC?: number;
+  tempMaxC?: number;
+  rainfallMm?: number;
+}
+
+export interface RegionPlantAdviceDto {
+  id: number;
+  slug: string;
+  scientificName: string;
+  nameFr: string;
+  nameAr?: string;
+  nameEn?: string;
+  waterNeed: string;
+  droughtTolerance?: string;
+  saltTolerance?: string;
+  reason?: string;
+}
+
+export interface RegionDetailDto {
+  region: RegionSummaryDto;
+  waterProfile?: RegionWaterProfileDto | null;
+  soilProfiles: RegionSoilProfileDto[];
+  cities: RegionCityDto[];
+  recommendedPlants: RegionPlantAdviceDto[];
+  avoidPlants: RegionPlantAdviceDto[];
+  computedCriteria?: Record<string, any>;
 }

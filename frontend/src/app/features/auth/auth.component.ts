@@ -3,13 +3,16 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { ApiService } from '../../core/services/api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { TranslatePipe } from '../../core/pipes/translate.pipe';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { RegionSummaryDto } from '../../core/models/api.models';
 
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, LanguageSwitcherComponent],
   template: `
     <div class="min-h-screen relative flex items-center justify-center p-4 sm:p-8 bg-[#F3EDFC] overflow-hidden">
       <!-- Soft botanical backdrop matching mockup -->
@@ -22,19 +25,18 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
         <a routerLink="/" class="inline-flex items-center gap-2 text-sm font-semibold text-[#59358F] bg-white/85 backdrop-blur px-4 py-2 rounded-full border border-[#59358F]/15 shadow-sm hover:bg-white transition">
           ← {{ 'NAV.BACK_TO_SITE' | translate }}
         </a>
-        <button (click)="i18n.toggleLanguage()"
-                class="text-xs font-semibold px-3.5 py-2 rounded-full bg-white/85 backdrop-blur border border-[#59358F]/15 text-[#59358F] shadow-sm hover:bg-white transition">
-          {{ i18n.currentLang() === 'FR' ? 'FR | AR' : 'AR | FR' }}
-        </button>
+        <div class="bg-white/90 backdrop-blur rounded-full p-0.5 shadow-sm">
+          <app-language-switcher></app-language-switcher>
+        </div>
       </div>
 
       <!-- Centered Auth Card faithful to mockup -->
-      <div class="relative z-10 w-full max-w-[440px] bg-white/95 backdrop-blur-xl rounded-[2rem] shadow-[0_24px_60px_-20px_rgba(89,53,143,0.28)] border border-white p-6 sm:p-9 mt-12 fade-in-up">
+      <div class="relative z-10 w-full max-w-[490px] bg-white/95 backdrop-blur-xl rounded-[2rem] shadow-[0_24px_60px_-20px_rgba(89,53,143,0.28)] border border-white p-6 sm:p-9 mt-14 mb-6 fade-in-up">
         <!-- Crest logo -->
-        <div class="text-center mb-6">
-          <img src="/assets/images/morning-glory-logo.svg" alt="Morning Glory" class="w-24 h-24 mx-auto mb-1">
+        <div class="text-center mb-5">
+          <img src="/assets/images/morning-glory-logo.svg" alt="Morning Glory" class="w-20 h-20 mx-auto mb-1">
           <p class="text-[11px] font-bold tracking-[0.2em] uppercase text-[#59358F]">{{ 'BRAND.SUBTITLE' | translate }}</p>
-          <h1 class="font-display text-2xl sm:text-3xl font-bold text-[#292044] mt-3">
+          <h1 class="font-display text-2xl sm:text-3xl font-bold text-[#292044] mt-2">
             {{ mode() === 'login' ? ('AUTH.WELCOME_BACK' | translate) : ('AUTH.CREATE_ACCOUNT' | translate) }}
           </h1>
           <p class="text-sm text-[#6E6288] mt-1">
@@ -90,7 +92,7 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
             </div>
 
             <button type="submit" [disabled]="loading() || !loginForm.valid" class="mg-btn-primary w-full py-3.5 mt-1">
-              {{ loading() ? 'Connexion...' : ('AUTH.SUBMIT_LOGIN' | translate) }}
+              {{ loading() ? ('COMMON.LOADING' | translate) : ('AUTH.SUBMIT_LOGIN' | translate) }}
             </button>
 
             <div class="relative my-3 text-center">
@@ -99,46 +101,106 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
             </div>
 
             <button type="button" (click)="googleNote.set(true)"
-                    class="w-full min-h-[44px] rounded-full border border-[#59358F]/15 bg-white hover:bg-[#F3EDFC] text-sm font-medium text-[#292044] inline-flex items-center justify-center gap-2 transition">
+                    class="w-full min-h-[44px] rounded-full border border-[#59358F]/15 bg-white hover:bg-[#F3EDFC] text-sm font-medium text-[#6E6288] inline-flex items-center justify-center gap-2 transition">
               <span class="font-bold text-[#59358F]">G</span>
-              Continuer avec Google
+              <span>Google — {{ 'AUTH.GOOGLE_SOON' | translate }}</span>
             </button>
 
-            <!-- Quick demo credentials -->
-            <div class="pt-4 mt-2 border-t border-[#59358F]/10">
-              <p class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6288] text-center mb-2.5">
-                {{ 'AUTH.DEMO_TITLE' | translate }}
-              </p>
-              <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" (click)="demoLogin('client@morningglory.ma', 'Client123!')"
-                        class="mg-btn-sage text-xs py-2.5">
-                  🌿 {{ 'AUTH.DEMO_CLIENT' | translate }}
-                </button>
-                <button type="button" (click)="demoLogin('admin@morningglory.ma', 'Admin123!')"
-                        class="mg-btn-secondary text-xs py-2.5">
-                  🛡️ {{ 'AUTH.DEMO_ADMIN' | translate }}
-                </button>
+            @if (demoMode()) {
+              <div class="pt-4 mt-2 border-t border-[#59358F]/10">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-[#6E6288] text-center mb-2.5">
+                  {{ 'AUTH.DEMO_TITLE' | translate }}
+                </p>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" (click)="runDemoLogin('USER')" [disabled]="loading()"
+                          class="mg-btn-sage text-[11px] py-2 px-2">
+                    🌿 {{ 'AUTH.DEMO_CLIENT' | translate }}
+                  </button>
+                  <button type="button" (click)="runDemoLogin('PRO')" [disabled]="loading()"
+                          class="mg-btn-outline text-[11px] py-2 px-2">
+                    🏢 {{ 'AUTH.DEMO_PRO' | translate }}
+                  </button>
+                  <button type="button" (click)="runDemoLogin('ADMIN')" [disabled]="loading()"
+                          class="mg-btn-secondary text-[11px] py-2 px-2">
+                    🛡️ {{ 'AUTH.DEMO_ADMIN' | translate }}
+                  </button>
+                </div>
               </div>
-              <p class="text-[11px] text-center text-[#6E6288] mt-3">
-                {{ 'AUTH.NO_ACCOUNT' | translate }}
-                <button type="button" (click)="switchMode('signup')" class="text-[#59358F] font-semibold hover:underline">
-                  {{ 'AUTH.SIGNUP_LINK' | translate }}
-                </button>
-              </p>
-            </div>
+            }
+
+            <p class="text-[11px] text-center text-[#6E6288] pt-3">
+              {{ 'AUTH.NO_ACCOUNT' | translate }}
+              <button type="button" (click)="switchMode('signup')" class="text-[#59358F] font-semibold hover:underline">
+                {{ 'AUTH.SIGNUP_LINK' | translate }}
+              </button>
+            </p>
           </form>
         } @else {
           <form (ngSubmit)="submitSignup()" #signupForm="ngForm" class="space-y-3">
+            <!-- Account Type selector -->
+            <div>
+              <p class="text-xs font-semibold text-[#6E6288] mb-2">{{ 'AUTH.ACCOUNT_TYPE' | translate }}</p>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" (click)="accountType.set('USER')"
+                        class="p-3 rounded-2xl border text-start transition"
+                        [class]="accountType() === 'USER'
+                          ? 'border-[#59358F] bg-[#F3EDFC] shadow-sm'
+                          : 'border-[#59358F]/15 bg-white hover:bg-[#F3EDFC]/50'">
+                  <p class="text-sm font-bold text-[#292044]">🌿 {{ 'AUTH.TYPE_USER' | translate }}</p>
+                  <p class="text-[11px] text-[#6E6288] mt-0.5">{{ 'AUTH.TYPE_USER_DESC' | translate }}</p>
+                </button>
+                <button type="button" (click)="accountType.set('PRO')"
+                        class="p-3 rounded-2xl border text-start transition"
+                        [class]="accountType() === 'PRO'
+                          ? 'border-[#59358F] bg-[#F3EDFC] shadow-sm'
+                          : 'border-[#59358F]/15 bg-white hover:bg-[#F3EDFC]/50'">
+                  <p class="text-sm font-bold text-[#292044]">🏢 {{ 'AUTH.TYPE_PRO' | translate }}</p>
+                  <p class="text-[11px] text-[#6E6288] mt-0.5">{{ 'AUTH.TYPE_PRO_DESC' | translate }}</p>
+                </button>
+              </div>
+            </div>
+
             <input [(ngModel)]="signupFullName" name="signupFullName" type="text" required minlength="2"
                    [placeholder]="'AUTH.FULL_NAME' | translate" class="mg-input">
             <input [(ngModel)]="signupEmail" name="signupEmail" type="email" required email
                    [placeholder]="'AUTH.EMAIL' | translate" class="mg-input">
+
             <div class="grid grid-cols-2 gap-2.5">
               <input [(ngModel)]="signupPhone" name="signupPhone" type="tel"
                      [placeholder]="'AUTH.PHONE' | translate" class="mg-input">
               <input [(ngModel)]="signupCity" name="signupCity" type="text" required
                      [placeholder]="'AUTH.CITY' | translate" class="mg-input">
             </div>
+
+            @if (accountType() === 'PRO') {
+              <div class="p-3.5 rounded-2xl bg-[#F3EDFC]/65 border border-[#59358F]/15 space-y-2.5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[#59358F]">
+                  🏢 {{ 'NAV.B2B_PROFILE' | translate }}
+                </p>
+                <input [(ngModel)]="companyName" name="companyName" type="text" required
+                       [placeholder]="'AUTH.COMPANY_NAME' | translate" class="mg-input bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <select [(ngModel)]="activityType" name="activityType" required class="mg-input bg-white">
+                    <option value="Entreprise de paysagisme">Entreprise de paysagisme</option>
+                    <option value="Bureau d'études">Bureau d'études</option>
+                    <option value="Pépinière">Pépinière</option>
+                    <option value="Hôtellerie / Riad">Hôtellerie / Riad</option>
+                    <option value="Promotion immobilière">Promotion immobilière</option>
+                  </select>
+                  <select [(ngModel)]="selectedRegionId" name="selectedRegionId" class="mg-input bg-white">
+                    <option [ngValue]="null">{{ 'AUTH.REGION' | translate }}</option>
+                    @for (r of regions(); track r.id) {
+                      <option [ngValue]="r.id">{{ i18n.pick(r.nameFr, r.nameAr, r.nameEn) }}</option>
+                    }
+                  </select>
+                </div>
+                <input [(ngModel)]="website" name="website" type="url"
+                       [placeholder]="'AUTH.WEBSITE' | translate" class="mg-input bg-white">
+                <textarea [(ngModel)]="companyDescription" name="companyDescription" rows="2"
+                          [placeholder]="'AUTH.COMPANY_DESC' | translate" class="mg-input bg-white"></textarea>
+              </div>
+            }
+
             <div class="relative">
               <input [(ngModel)]="signupPassword" name="signupPassword" [type]="showPassword() ? 'text' : 'password'"
                      required minlength="6" placeholder="Mot de passe (min. 6 caractères)" class="mg-input pe-11">
@@ -147,12 +209,12 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
                 {{ showPassword() ? '🙈' : '👁️' }}
               </button>
             </div>
-            <p class="text-[11px] text-[#6E6288] bg-[#F3EDFC] px-3 py-2 rounded-xl">
-              Rôles backend disponibles : <strong class="text-[#59358F]">ROLE_USER</strong> (Client & Espace Pro B2B) et <strong class="text-[#59358F]">ROLE_ADMIN</strong>.
-            </p>
-            <button type="submit" [disabled]="loading() || !signupForm.valid" class="mg-btn-primary w-full py-3.5">
-              {{ loading() ? 'Création...' : ('AUTH.SUBMIT_SIGNUP' | translate) }}
+
+            <button type="submit" [disabled]="loading() || !signupForm.valid || (accountType() === 'PRO' && !companyName.trim())"
+                    class="mg-btn-primary w-full py-3.5">
+              {{ loading() ? ('COMMON.LOADING' | translate) : ('AUTH.SUBMIT_SIGNUP' | translate) }}
             </button>
+
             <p class="text-[11px] text-center text-[#6E6288] pt-2">
               {{ 'AUTH.HAVE_ACCOUNT' | translate }}
               <button type="button" (click)="switchMode('login')" class="text-[#59358F] font-semibold hover:underline">
@@ -167,10 +229,14 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
 })
 export class AuthComponent implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
   readonly i18n = inject(TranslationService);
 
   readonly mode = signal<'login' | 'signup'>('login');
+  readonly accountType = signal<'USER' | 'PRO'>('USER');
+  readonly demoMode = signal(false);
+  readonly regions = signal<RegionSummaryDto[]>([]);
   readonly loading = signal(false);
   readonly errorMessage = signal('');
   readonly showPassword = signal(false);
@@ -185,15 +251,34 @@ export class AuthComponent implements OnInit {
   signupCity = 'Tétouan';
   signupPassword = '';
 
+  companyName = '';
+  activityType = 'Entreprise de paysagisme';
+  selectedRegionId: number | null = null;
+  website = '';
+  companyDescription = '';
+
   ngOnInit(): void {
     const paramMode = this.route.snapshot.queryParamMap.get('mode');
+    const paramType = this.route.snapshot.queryParamMap.get('type');
     if (paramMode === 'signup') {
       this.mode.set('signup');
+    }
+    if (paramType === 'PRO') {
+      this.accountType.set('PRO');
     }
     const existing = this.auth.currentUser();
     if (existing) {
       this.auth.redirectByRole(existing.role);
+      return;
     }
+    this.auth.getAuthConfig().subscribe({
+      next: (cfg) => this.demoMode.set(!!cfg.demoMode),
+      error: () => this.demoMode.set(false)
+    });
+    this.api.getRegions().subscribe({
+      next: (list) => this.regions.set(list),
+      error: () => {}
+    });
   }
 
   switchMode(next: 'login' | 'signup'): void {
@@ -202,10 +287,19 @@ export class AuthComponent implements OnInit {
     this.mode.set(next);
   }
 
-  demoLogin(email: string, password: string): void {
-    this.loginEmail = email;
-    this.loginPassword = password;
-    this.submitLogin();
+  runDemoLogin(role: 'USER' | 'PRO' | 'ADMIN'): void {
+    this.errorMessage.set('');
+    this.loading.set(true);
+    this.auth.demoLogin(role).subscribe({
+      next: (res) => {
+        this.loading.set(false);
+        this.auth.redirectByRole(res.role);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMessage.set(err?.error?.message || 'Mode démonstration indisponible.');
+      }
+    });
   }
 
   submitLogin(): void {
@@ -225,6 +319,10 @@ export class AuthComponent implements OnInit {
 
   submitSignup(): void {
     this.errorMessage.set('');
+    if (this.accountType() === 'PRO' && !this.companyName.trim()) {
+      this.errorMessage.set('Le nom de l’entreprise est requis pour un compte professionnel.');
+      return;
+    }
     this.loading.set(true);
     this.auth.register({
       fullName: this.signupFullName,
@@ -232,7 +330,13 @@ export class AuthComponent implements OnInit {
       password: this.signupPassword,
       phone: this.signupPhone,
       city: this.signupCity,
-      languagePref: this.i18n.currentLang()
+      languagePref: this.i18n.currentLang(),
+      accountType: this.accountType(),
+      companyName: this.accountType() === 'PRO' ? this.companyName.trim() : undefined,
+      activityType: this.accountType() === 'PRO' ? this.activityType : undefined,
+      regionId: this.accountType() === 'PRO' ? this.selectedRegionId : undefined,
+      website: this.accountType() === 'PRO' ? this.website || undefined : undefined,
+      companyDescription: this.accountType() === 'PRO' ? this.companyDescription || undefined : undefined
     }).subscribe({
       next: (res) => {
         this.loading.set(false);

@@ -24,15 +24,18 @@ public class AdminController {
     private final PlantCatalogService plantCatalogService;
     private final GardenerRequestService gardenerRequestService;
     private final ma.morningglory.service.BotanicalService botanicalService;
+    private final ma.morningglory.service.PlatformService platformService;
 
     public AdminController(AdminService adminService,
                            PlantCatalogService plantCatalogService,
                            GardenerRequestService gardenerRequestService,
-                           ma.morningglory.service.BotanicalService botanicalService) {
+                           ma.morningglory.service.BotanicalService botanicalService,
+                           ma.morningglory.service.PlatformService platformService) {
         this.adminService = adminService;
         this.plantCatalogService = plantCatalogService;
         this.gardenerRequestService = gardenerRequestService;
         this.botanicalService = botanicalService;
+        this.platformService = platformService;
     }
 
     @GetMapping("/stats")
@@ -126,5 +129,39 @@ public class AdminController {
     public DeviceDto updateDevice(@PathVariable Long id,
                                   @RequestBody UpdateDeviceRequest request) {
         return adminService.updateDevice(id, request);
+    }
+
+    @GetMapping("/service-requests")
+    public List<ma.morningglory.dto.PlatformDtos.ServiceRequestDto> listServiceRequests(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String region,
+            @RequestParam(required = false) String customerType) {
+        return platformService.listAdminRequests(status, region, customerType);
+    }
+
+    @PatchMapping("/service-requests/{id}")
+    public ma.morningglory.dto.PlatformDtos.ServiceRequestDto updateServiceRequest(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal ma.morningglory.security.CustomUserDetails admin,
+            @PathVariable Long id,
+            @Valid @RequestBody ma.morningglory.dto.PlatformDtos.UpdateAdminServiceRequestDto request) {
+        return platformService.updateAdminRequest(id, admin.getId(), request);
+    }
+
+    @GetMapping("/services")
+    public List<ma.morningglory.dto.PlatformDtos.ServiceDto> listAdminServices() {
+        return platformService.listServices(null, true);
+    }
+
+    @PostMapping("/services")
+    public ResponseEntity<ma.morningglory.dto.PlatformDtos.ServiceDto> createService(
+            @Valid @RequestBody ma.morningglory.dto.PlatformDtos.SaveServiceRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(platformService.createService(request));
+    }
+
+    @PutMapping("/services/{id}")
+    public ma.morningglory.dto.PlatformDtos.ServiceDto updateService(
+            @PathVariable Long id,
+            @Valid @RequestBody ma.morningglory.dto.PlatformDtos.SaveServiceRequest request) {
+        return platformService.updateService(id, request);
     }
 }

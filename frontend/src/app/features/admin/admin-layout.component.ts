@@ -2,13 +2,13 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
-import { TranslationService } from '../../core/services/translation.service';
 import { TranslatePipe } from '../../core/pipes/translate.pipe';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
 
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe],
+  imports: [CommonModule, RouterLink, RouterLinkActive, RouterOutlet, TranslatePipe, LanguageSwitcherComponent],
   template: `
     <div class="min-h-screen flex bg-[#F3EDFC] text-[#292044]">
       <!-- Desktop Sidebar -->
@@ -31,6 +31,14 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
               <span>👥</span><span>{{ 'NAV.ADMIN_USERS' | translate }}</span>
             </a>
+            <a routerLink="/admin/services" routerLinkActive="bg-[#59358F] text-white"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
+              <span>⚙️</span><span>{{ 'NAV.ADMIN_SERVICES' | translate }}</span>
+            </a>
+            <a routerLink="/admin/requests" routerLinkActive="bg-[#59358F] text-white"
+               class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
+              <span>🛠️</span><span>{{ 'NAV.ADMIN_REQUESTS' | translate }}</span>
+            </a>
             <a routerLink="/admin/catalog" routerLinkActive="bg-[#59358F] text-white"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
               <span>🌺</span><span>{{ 'NAV.ADMIN_CATALOG' | translate }}</span>
@@ -38,10 +46,6 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
             <a routerLink="/admin/diseases" routerLinkActive="bg-[#59358F] text-white"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
               <span>🔬</span><span>{{ 'NAV.ADMIN_DISEASES' | translate }}</span>
-            </a>
-            <a routerLink="/admin/requests" routerLinkActive="bg-[#59358F] text-white"
-               class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
-              <span>🛠️</span><span>{{ 'NAV.ADMIN_REQUESTS' | translate }}</span>
             </a>
             <a routerLink="/admin/iot-fleet" routerLinkActive="bg-[#59358F] text-white"
                class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl hover:bg-white/10 transition">
@@ -51,8 +55,8 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
         </div>
 
         <div class="pt-4 border-t border-white/10 space-y-2">
-          <a routerLink="/app/dashboard" class="block text-center text-xs font-semibold bg-white/10 hover:bg-white/20 py-2.5 rounded-full">
-            Vue Client
+          <a routerLink="/catalog" class="block text-center text-xs font-semibold bg-white/10 hover:bg-white/20 py-2.5 rounded-full">
+            Catalogue public
           </a>
           <button (click)="auth.logout()" class="w-full text-start px-3.5 py-2 text-sm text-white/80 hover:text-white rounded-2xl">
             🚪 {{ 'NAV.LOGOUT' | translate }}
@@ -71,10 +75,7 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
           </div>
 
           <div class="flex items-center gap-2">
-            <button (click)="i18n.toggleLanguage()"
-                    class="text-xs font-semibold px-3 py-2 rounded-full bg-[#F3EDFC] border border-[#59358F]/15 text-[#59358F]">
-              {{ i18n.currentLang() === 'FR' ? 'FR | AR' : 'AR | FR' }}
-            </button>
+            <app-language-switcher></app-language-switcher>
             <button (click)="auth.logout()" class="lg:hidden w-9 h-9 rounded-full bg-red-50 text-red-600 flex items-center justify-center">🚪</button>
           </div>
         </header>
@@ -87,14 +88,13 @@ import { TranslatePipe } from '../../core/pipes/translate.pipe';
       <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#292044] text-white/75 px-1 pt-1.5 pb-safe grid grid-cols-5">
         <a routerLink="/admin/overview" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">📈</span>KPIs</a>
         <a routerLink="/admin/users" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">👥</span>Comptes</a>
-        <a routerLink="/admin/catalog" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">🌺</span>Plantes</a>
-        <a routerLink="/admin/diseases" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">🔬</span>Maladies</a>
+        <a routerLink="/admin/services" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">⚙️</span>Services</a>
         <a routerLink="/admin/requests" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">🛠️</span>Demandes</a>
+        <a routerLink="/admin/catalog" routerLinkActive="text-[#E9DDF7] font-bold" class="flex flex-col items-center py-1 text-[10px]"><span class="text-lg">🌺</span>Plantes</a>
       </nav>
     </div>
   `
 })
 export class AdminLayoutComponent {
   readonly auth = inject(AuthService);
-  readonly i18n = inject(TranslationService);
 }

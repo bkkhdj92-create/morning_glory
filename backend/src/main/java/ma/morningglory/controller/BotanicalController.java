@@ -74,4 +74,37 @@ public class BotanicalController {
     public List<Map<String, Object>> aiStatus() {
         return botanicalService.getAiModelsStatus();
     }
+
+    @GetMapping("/v2/plants")
+    public List<ma.morningglory.dto.PlatformDtos.PlantV2SummaryDto> listPlantsV2(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String region,
+            @RequestParam(required = false) String soil,
+            @RequestParam(required = false) String water,
+            @RequestParam(required = false) String sun,
+            @RequestParam(required = false) String benefit,
+            @RequestParam(required = false) Boolean allergySafe,
+            @RequestParam(required = false) Boolean kidsSafe,
+            @RequestParam(required = false) Boolean petsSafe,
+            @RequestParam(required = false, defaultValue = "FR") String lang) {
+        return botanicalService.listPlantsV2(q, category, region, soil, water, sun, benefit, allergySafe, kidsSafe, petsSafe, lang);
+    }
+
+    @GetMapping("/v2/plants/{id}/extras")
+    public ResponseEntity<ma.morningglory.dto.PlatformDtos.PlantExtrasDto> getPlantExtras(@PathVariable Long id) {
+        var extras = botanicalService.getPlantExtras(id);
+        return extras != null ? ResponseEntity.ok(extras) : ResponseEntity.notFound().build();
+    }
+
+    @GetMapping("/regions")
+    public List<ma.morningglory.dto.PlatformDtos.RegionSummaryDto> listRegions() {
+        return botanicalService.listRegions();
+    }
+
+    @GetMapping("/regions/{code}")
+    public ResponseEntity<ma.morningglory.dto.PlatformDtos.RegionDetailDto> getRegionDetail(@PathVariable String code) {
+        var detail = botanicalService.getRegionDetail(code);
+        return detail != null ? ResponseEntity.ok(detail) : ResponseEntity.notFound().build();
+    }
 }

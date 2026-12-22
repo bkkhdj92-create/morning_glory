@@ -23,7 +23,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/client")
-@PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+@PreAuthorize("hasAnyRole('USER', 'PRO', 'ADMIN')")
 public class GardenExtrasController {
 
     private final JdbcTemplate jdbc;

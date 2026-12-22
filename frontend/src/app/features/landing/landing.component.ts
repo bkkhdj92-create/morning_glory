@@ -1,15 +1,27 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { TranslatePipe } from '../../core/pipes/translate.pipe';
-import { PlantDto } from '../../core/models/api.models';
+import { LanguageSwitcherComponent } from '../../shared/components/language-switcher/language-switcher.component';
+import { ServiceDetailModalComponent } from '../../shared/components/service-detail-modal/service-detail-modal.component';
+import { EquipmentSectionComponent } from '../../shared/components/equipment-section/equipment-section.component';
+import { resolveServiceIcon } from '../../shared/services/service-catalog.helper';
+import { PlantV2SummaryDto, ServiceDto } from '../../core/models/api.models';
 
 @Component({
   selector: 'app-landing',
   standalone: true,
-  imports: [CommonModule, RouterLink, TranslatePipe],
+  imports: [
+    CommonModule,
+    RouterLink,
+    TranslatePipe,
+    LanguageSwitcherComponent,
+    ServiceDetailModalComponent,
+    EquipmentSectionComponent
+  ],
   template: `
     <div class="min-h-screen flex flex-col bg-[#F3EDFC] text-[#292044] pb-20 md:pb-0">
       <!-- Header -->
@@ -30,29 +42,34 @@ import { PlantDto } from '../../core/models/api.models';
           <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-[#292044]">
             <a href="#concept" class="hover:text-[#59358F] transition">{{ 'NAV.CONCEPT' | translate }}</a>
             <a href="#services" class="hover:text-[#59358F] transition">{{ 'NAV.SERVICES' | translate }}</a>
-            <a href="#catalog" class="hover:text-[#59358F] transition">{{ 'NAV.CATALOG' | translate }}</a>
-            <a href="#pricing" class="hover:text-[#59358F] transition">{{ 'NAV.PRICING' | translate }}</a>
-            <a routerLink="/app/b2b" class="hover:text-[#59358F] transition">{{ 'NAV.B2B' | translate }}</a>
+            <a href="#technologies" class="hover:text-[#59358F] transition">Technologies</a>
+            <a routerLink="/catalog" class="hover:text-[#59358F] transition">{{ 'NAV.CATALOG' | translate }}</a>
+            <a routerLink="/regions" class="hover:text-[#59358F] transition">Régions</a>
+            <a routerLink="/auth" [queryParams]="{ mode: 'signup', type: 'PRO' }" class="hover:text-[#59358F] transition">{{ 'NAV.B2B' | translate }}</a>
           </nav>
 
           <div class="flex items-center gap-2">
-            <button (click)="i18n.toggleLanguage()"
-                    class="text-xs font-semibold px-3 py-2 rounded-full bg-[#F3EDFC] border border-[#59358F]/20 text-[#59358F] hover:bg-[#E9DDF7] transition">
-              {{ i18n.currentLang() === 'FR' ? 'FR | AR' : 'AR | FR' }}
-            </button>
-            <a routerLink="/auth" [queryParams]="{ mode: 'login' }"
-               class="hidden md:inline-flex mg-btn-outline text-sm px-4 py-2 min-h-[40px]">
-              {{ 'NAV.LOGIN' | translate }}
-            </a>
-            <a routerLink="/auth" [queryParams]="{ mode: 'signup' }"
-               class="hidden md:inline-flex mg-btn-primary text-sm px-5 py-2 min-h-[40px]">
-              {{ 'NAV.SIGNUP' | translate }}
-            </a>
+            <app-language-switcher></app-language-switcher>
+            @if (auth.isAuthenticated()) {
+              <a [routerLink]="auth.roleHomePath(auth.currentUser()?.role)"
+                 class="hidden md:inline-flex mg-btn-primary text-sm px-5 py-2 min-h-[40px]">
+                {{ 'NAV.DASHBOARD' | translate }} →
+              </a>
+            } @else {
+              <a routerLink="/auth" [queryParams]="{ mode: 'login' }"
+                 class="hidden md:inline-flex mg-btn-outline text-sm px-4 py-2 min-h-[40px]">
+                {{ 'NAV.LOGIN' | translate }}
+              </a>
+              <a routerLink="/auth" [queryParams]="{ mode: 'signup' }"
+                 class="hidden md:inline-flex mg-btn-primary text-sm px-5 py-2 min-h-[40px]">
+                {{ 'NAV.SIGNUP' | translate }}
+              </a>
+            }
           </div>
         </div>
       </header>
 
-      <!-- Hero Section (faithful to mockup: airy lavender, MG emblem, purple floral accents, photorealistic garden) -->
+      <!-- Hero Section -->
       <section class="relative overflow-hidden">
         <div class="absolute inset-0 pointer-events-none">
           <img src="/assets/images/landing-flora.jpg" alt=""
@@ -76,32 +93,32 @@ import { PlantDto } from '../../core/models/api.models';
             </p>
 
             <div class="flex flex-col sm:flex-row gap-3 pt-2 justify-center lg:justify-start">
-              <a routerLink="/auth" [queryParams]="{ mode: 'signup' }" class="mg-btn-primary text-base px-7 py-3.5">
+              <a routerLink="/auth" [queryParams]="{ mode: 'signup', type: 'USER' }" class="mg-btn-primary text-base px-7 py-3.5">
                 {{ 'LANDING.HERO_CTA_START' | translate }}
                 <span class="text-lg">→</span>
               </a>
-              <a href="#concept" class="mg-btn-outline text-base px-7 py-3.5">
-                {{ 'LANDING.HERO_CTA_DISCOVER' | translate }}
+              <a routerLink="/catalog" class="mg-btn-outline text-base px-7 py-3.5">
+                {{ 'LANDING.HERO_CTA_CATALOG' | translate }}
               </a>
             </div>
 
             <div class="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-3 text-xs font-medium text-[#5C5076]">
-              <span class="inline-flex items-center gap-1.5"><span class="text-[#4B8B59]">✓</span> Design 3D interactif</span>
-              <span class="inline-flex items-center gap-1.5"><span class="text-[#4B8B59]">✓</span> Capteurs & Irrigation</span>
-              <span class="inline-flex items-center gap-1.5"><span class="text-[#4B8B59]">✓</span> 73 espèces botaniques</span>
+              <span class="inline-flex items-center gap-1.5"><span class="text-[#4B8B59]">✓</span> 12 régions du Maroc</span>
+              <span class="inline-flex items-center gap-1.5"><span class="text-[#4B8B59]">✓</span> Espaces B2C & B2B séparés</span>
+              <span class="inline-flex items-center gap-1.5"><span class="text-[#4B8B59]">✓</span> 194 plantes documentées</span>
             </div>
           </div>
 
           <div class="lg:col-span-6 relative fade-in-up">
             <div class="relative rounded-[2rem] overflow-hidden shadow-[0_24px_60px_-20px_rgba(89,53,143,0.32)] border-4 border-white aspect-[16/10]">
               <img src="/assets/images/hero-garden.jpg"
-                   alt="Jardin méditerranéen connecté The Morning Glory"
+                   alt="Jardin connecté The Morning Glory"
                    class="w-full h-full object-cover">
               <div class="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#292044]/65 to-transparent"></div>
               <div class="absolute bottom-4 start-4 end-4 flex items-end justify-between gap-3">
                 <div class="text-white">
-                  <p class="text-[11px] uppercase tracking-wider text-white/80 font-semibold">Jardin Morning Glory</p>
-                  <p class="font-display text-lg sm:text-xl font-semibold">Villa Liseron · Tétouan</p>
+                  <p class="text-[11px] uppercase tracking-wider text-white/80 font-semibold">The Morning Glory</p>
+                  <p class="font-display text-lg sm:text-xl font-semibold">Nature Meets Technology · Maroc</p>
                 </div>
                 <span class="px-3 py-1 rounded-full bg-[#4B8B59] text-white text-xs font-semibold shadow-sm shrink-0">
                   ● Optimal
@@ -109,12 +126,11 @@ import { PlantDto } from '../../core/models/api.models';
               </div>
             </div>
 
-            <!-- Floating emblem card -->
             <div class="hidden sm:flex absolute -top-5 -end-4 bg-white/95 backdrop-blur-md rounded-2xl p-3 shadow-lg border border-[#59358F]/10 items-center gap-2.5">
               <img src="/assets/images/morning-glory-logo.svg" alt="MG" class="w-10 h-10">
               <div class="pe-2">
-                <p class="text-xs font-bold text-[#59358F]">Nature Meets Tech</p>
-                <p class="text-[11px] text-[#4B8B59] font-medium">Eau préservée · -34%*</p>
+                <p class="text-xs font-bold text-[#59358F]">B2C & B2B</p>
+                <p class="text-[11px] text-[#4B8B59] font-medium">Particuliers & Pros</p>
               </div>
             </div>
           </div>
@@ -183,7 +199,7 @@ import { PlantDto } from '../../core/models/api.models';
         </div>
       </section>
 
-      <!-- 6 Services Section -->
+      <!-- Real Services from PostgreSQL (clickable detail modal!) -->
       <section id="services" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 w-full">
         <div class="text-center max-w-2xl mx-auto mb-10">
           <span class="mg-pill bg-[#EAF5EC] text-[#4B8B59] mb-3">Services Morning Glory</span>
@@ -191,106 +207,108 @@ import { PlantDto } from '../../core/models/api.models';
           <p class="text-[#6E6288] mt-3">{{ 'LANDING.SERVICES_SUB' | translate }}</p>
         </div>
 
-        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          @for (srv of services; track srv.title) {
-            <div class="mg-card-hover p-6 flex flex-col gap-3">
-              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl" [ngClass]="srv.bg">
-                {{ srv.icon }}
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          @for (srv of services(); track srv.id) {
+            <article (click)="activeService.set(srv)"
+                     class="mg-card-hover p-5 flex flex-col gap-2.5 cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="w-11 h-11 rounded-2xl bg-[#E9DDF7] text-[#59358F] flex items-center justify-center text-xl">
+                  {{ serviceIcon(srv.icon) }}
+                </span>
+                <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full"
+                      [class]="srv.targetAudience === 'B2B' ? 'bg-[#292044] text-white' : srv.targetAudience === 'B2C' ? 'bg-[#EAF5EC] text-[#4B8B59]' : 'bg-[#F3EDFC] text-[#59358F]'">
+                  {{ srv.targetAudience === 'BOTH' ? 'B2C / B2B' : srv.targetAudience }}
+                </span>
               </div>
-              <h3 class="font-display text-lg font-bold text-[#292044]">{{ srv.title }}</h3>
-              <p class="text-sm text-[#6E6288] leading-relaxed flex-1">{{ srv.desc }}</p>
-              <a routerLink="/app/gardeners" class="text-sm font-semibold text-[#59358F] hover:underline inline-flex items-center gap-1 pt-1">
-                Demander ce service →
-              </a>
-            </div>
+              <h3 class="font-display text-base font-bold text-[#292044]">{{ i18n.pick(srv.nameFr, srv.nameAr, srv.nameEn) }}</h3>
+              <p class="text-xs text-[#6E6288] leading-relaxed flex-1">{{ i18n.pick(srv.descriptionFr, srv.descriptionAr, srv.descriptionEn) }}</p>
+              <button type="button" (click)="activeService.set(srv); $event.stopPropagation()"
+                      class="text-xs font-semibold text-[#59358F] hover:underline inline-flex items-center gap-1 pt-1 w-fit">
+                Voir les détails →
+              </button>
+            </article>
           }
         </div>
       </section>
 
-      <!-- Plant Catalog Preview -->
+      <!-- Technologies & Equipment Section -->
+      <section id="technologies" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16 sm:pb-20 w-full">
+        <app-equipment-section
+          audience="PUBLIC"
+          (serviceRequested)="onEquipmentServiceRequested($event)">
+        </app-equipment-section>
+      </section>
+
+      <!-- Plant Catalog Preview (PostgreSQL V2, real images first + clean fallback) -->
       <section id="catalog" class="bg-white/75 border-y border-[#59358F]/10 py-14 sm:py-20">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
             <div>
-              <span class="mg-pill bg-[#E9DDF7] text-[#59358F] mb-2">Catalogue Botanique</span>
+              <span class="mg-pill bg-[#E9DDF7] text-[#59358F] mb-2">Catalogue Botanique · Maroc</span>
               <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#292044]">{{ 'LANDING.CATALOG_TITLE' | translate }}</h2>
               <p class="text-[#6E6288] mt-1">{{ 'LANDING.CATALOG_SUB' | translate }}</p>
             </div>
-            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-              @for (cat of categories; track cat) {
-                <button (click)="selectCategory(cat)"
-                        [class]="selectedCategory() === cat
-                          ? 'shrink-0 px-4 py-2 rounded-full text-xs font-semibold bg-[#59358F] text-white shadow-sm'
-                          : 'shrink-0 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#59358F] border border-[#59358F]/15 hover:bg-[#F3EDFC]'">
-                  {{ cat || 'Toutes' }}
-                </button>
-              }
-            </div>
+            <a routerLink="/catalog" class="mg-btn-primary text-sm shrink-0">
+              {{ 'LANDING.VIEW_ALL_PLANTS' | translate }} →
+            </a>
           </div>
 
           <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            @for (plant of displayedPlants(); track plant.id) {
-              <article class="mg-card-hover overflow-hidden flex flex-col">
-                <div class="h-48 overflow-hidden relative bg-[#F3EDFC]">
-                  <img [src]="plant.imageUrl" [alt]="plant.nameFr" class="w-full h-full object-cover">
+            @for (plant of plants(); track plant.id) {
+              <a [routerLink]="['/catalog']" [queryParams]="{ plantId: plant.id }"
+                 class="mg-card-hover overflow-hidden flex flex-col">
+                <div class="h-44 overflow-hidden relative bg-gradient-to-br from-[#E9DDF7] via-[#F3EDFC] to-[#EAF5EC]">
+                  <img [src]="plant.imageUrl || placeholderImg"
+                       [alt]="i18n.pick(plant.nameFr, plant.nameAr, plant.nameEn)"
+                       loading="lazy"
+                       (error)="onImgError($event)"
+                       class="w-full h-full object-cover">
                   <span class="absolute top-3 end-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 text-[#4B8B59] shadow-sm">
                     💧 {{ plant.waterNeed }}
                   </span>
                 </div>
                 <div class="p-5 flex-1 flex flex-col">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 class="font-display text-lg font-bold text-[#292044]">
-                        {{ i18n.currentLang() === 'AR' ? plant.nameAr : plant.nameFr }}
-                      </h3>
-                      <p class="text-xs italic text-[#6E6288]">{{ plant.scientificName }}</p>
-                    </div>
-                    <span class="text-xs font-bold text-[#59358F] bg-[#F3EDFC] px-2.5 py-1 rounded-full shrink-0">
-                      {{ plant.priceMad }} MAD
-                    </span>
+                  <h3 class="font-display text-lg font-bold text-[#292044]">
+                    {{ i18n.pick(plant.nameFr, plant.nameAr, plant.nameEn) }}
+                  </h3>
+                  <p class="text-xs italic text-[#6E6288]">{{ plant.scientificName }}</p>
+                  <p class="text-sm text-[#6E6288] mt-2 line-clamp-2 flex-1">{{ plant.description }}</p>
+                  <div class="flex items-center justify-between mt-3 pt-2 border-t border-[#59358F]/10">
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-[#F3EDFC] text-[#59358F] font-medium">{{ plant.categoryName }}</span>
+                    <span class="text-xs font-semibold text-[#59358F]">Voir les détails →</span>
                   </div>
-                  <p class="text-sm text-[#6E6288] mt-2.5 line-clamp-2 flex-1">{{ plant.descriptionFr || plant.description }}</p>
-                  <p class="text-xs text-[#4B8B59] font-semibold mt-3">📍 {{ plant.climateSuitability }}</p>
                 </div>
-              </article>
+              </a>
             }
-          </div>
-
-          <div class="text-center mt-10 flex flex-wrap justify-center gap-3">
-            <button (click)="showAll.set(!showAll())" class="mg-btn-secondary text-sm">
-              {{ showAll() ? 'Réduire' : ('LANDING.VIEW_ALL_PLANTS' | translate) }} ({{ plants().length }})
-            </button>
-            <a routerLink="/app/catalog" class="mg-btn-primary text-sm">
-              Ouvrir l'encyclopédie (73 espèces) →
-            </a>
           </div>
         </div>
       </section>
 
-      <!-- Pricing & B2B -->
-      <section id="pricing" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 w-full">
+      <!-- Separate B2C & B2B Spaces -->
+      <section id="spaces" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 w-full">
         <div class="text-center max-w-2xl mx-auto mb-10">
           <h2 class="font-display text-3xl sm:text-4xl font-bold text-[#292044]">{{ 'LANDING.PRICING_TITLE' | translate }}</h2>
         </div>
-        <div class="grid md:grid-cols-3 gap-6">
-          <div class="mg-card p-7 flex flex-col">
-            <p class="text-xs uppercase tracking-wider text-[#59358F] font-bold">Essentiel</p>
-            <p class="font-display text-3xl font-bold text-[#292044] mt-2">190 MAD <span class="text-sm font-sans font-normal text-[#6E6288]">/mois</span></p>
-            <p class="text-sm text-[#6E6288] mt-3 flex-1">Jusqu'à 2 zones, suivi capteurs, alertes sol sec, catalogue et assistant Morning Glory.</p>
-            <a routerLink="/auth" [queryParams]="{ mode: 'signup' }" class="mg-btn-outline mt-6 text-sm w-full">Choisir Essentiel</a>
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="mg-card p-7 flex flex-col border-2 border-[#4B8B59]/25">
+            <span class="mg-pill bg-[#EAF5EC] text-[#4B8B59] w-fit mb-3">🌿 {{ 'AUTH.TYPE_USER' | translate }}</span>
+            <h3 class="font-display text-2xl font-bold text-[#292044]">Particuliers & propriétaires de jardins</h3>
+            <p class="text-sm text-[#6E6288] mt-2 flex-1">
+              Créez votre compte, explorez le catalogue filtré par région/sol/eau/santé, concevez votre jardin en 3D, suivez vos capteurs simulés, consultez le chatbot et demandez des services partout au Maroc.
+            </p>
+            <a routerLink="/auth" [queryParams]="{ mode: 'signup', type: 'USER' }" class="mg-btn-green mt-6 text-sm w-full sm:w-fit">
+              Créer un compte Particulier →
+            </a>
           </div>
-          <div class="mg-card p-7 border-2 border-[#59358F] relative flex flex-col shadow-[0_20px_45px_-16px_rgba(89,53,143,0.28)]">
-            <span class="absolute -top-3 end-6 bg-[#59358F] text-white text-[11px] font-bold px-3.5 py-1 rounded-full">Populaire</span>
-            <p class="text-xs uppercase tracking-wider text-[#4B8B59] font-bold">Villa Connectée</p>
-            <p class="font-display text-3xl font-bold text-[#292044] mt-2">390 MAD <span class="text-sm font-sans font-normal text-[#6E6288]">/mois</span></p>
-            <p class="text-sm text-[#6E6288] mt-3 flex-1">Zones illimitées, Design 3D sauvegardé, irrigation intelligente, suivi avancé et 1 visite trimestrielle.</p>
-            <a routerLink="/auth" [queryParams]="{ mode: 'signup' }" class="mg-btn-primary mt-6 text-sm w-full">Commencer</a>
-          </div>
-          <div class="mg-card p-7 flex flex-col bg-gradient-to-br from-white to-[#F3EDFC]">
-            <p class="text-xs uppercase tracking-wider text-[#59358F] font-bold">Professionnel B2B</p>
-            <p class="font-display text-3xl font-bold text-[#292044] mt-2">Sur devis</p>
-            <p class="text-sm text-[#6E6288] mt-3 flex-1">Riads, hôtels, architectes paysagistes & résidences : intégration technologique et maintenance dédiée.</p>
-            <a routerLink="/app/b2b" class="mg-btn-secondary mt-6 text-sm w-full">Espace Pro B2B →</a>
+          <div class="mg-card p-7 flex flex-col border-2 border-[#59358F]/30 bg-gradient-to-br from-white to-[#F3EDFC]">
+            <span class="mg-pill bg-[#E9DDF7] text-[#59358F] w-fit mb-3">🏢 {{ 'AUTH.TYPE_PRO' | translate }}</span>
+            <h3 class="font-display text-2xl font-bold text-[#292044]">Paysagistes, bureaux d'études & pépinières</h3>
+            <p class="text-sm text-[#6E6288] mt-2 flex-1">
+              Espace B2B dédié : profil entreprise en base PostgreSQL, services technologiques (irrigation, capteurs, solaire), demandes de projets clients avec suivi des statuts et historique complet.
+            </p>
+            <a routerLink="/auth" [queryParams]="{ mode: 'signup', type: 'PRO' }" class="mg-btn-primary mt-6 text-sm w-full sm:w-fit">
+              Créer un compte Professionnel →
+            </a>
           </div>
         </div>
       </section>
@@ -307,8 +325,8 @@ import { PlantDto } from '../../core/models/api.models';
           </div>
           <div class="flex flex-wrap justify-center gap-5 text-xs text-[#E9DDF7]">
             <a routerLink="/auth" class="hover:text-white">{{ 'NAV.LOGIN' | translate }}</a>
-            <a routerLink="/app/catalog" class="hover:text-white">{{ 'NAV.CATALOG' | translate }}</a>
-            <a routerLink="/app/b2b" class="hover:text-white">{{ 'NAV.B2B' | translate }}</a>
+            <a routerLink="/catalog" class="hover:text-white">{{ 'NAV.CATALOG' | translate }}</a>
+            <a routerLink="/auth" [queryParams]="{ mode: 'signup', type: 'PRO' }" class="hover:text-white">{{ 'NAV.B2B' | translate }}</a>
             <span>contact&#64;morningglory.ma</span>
           </div>
         </div>
@@ -323,45 +341,72 @@ import { PlantDto } from '../../core/models/api.models';
           {{ 'NAV.SIGNUP' | translate }}
         </a>
       </div>
+
+      <app-service-detail-modal
+        [service]="activeService()"
+        ctaLabel="Demander ce service →"
+        (closed)="activeService.set(null)"
+        (selected)="onServiceSelected($event)">
+      </app-service-detail-modal>
     </div>
   `
 })
 export class LandingComponent implements OnInit {
   private readonly api = inject(ApiService);
+  private readonly router = inject(Router);
+  readonly auth = inject(AuthService);
   readonly i18n = inject(TranslationService);
 
-  readonly plants = signal<any[]>([]);
-  readonly selectedCategory = signal<string>('');
-  readonly showAll = signal(false);
-  readonly categories = ['', 'FLEUR', 'ARBUSTE', 'ARBRE', 'AROMATIQUE', 'GAZON'];
-
-  readonly services = [
-    { icon: '🏡', bg: 'bg-[#E9DDF7]', title: 'Création de jardins connectés', desc: 'Conception sur mesure, sélection végétale adaptée au climat marocain et intégration IoT dès la plantation.' },
-    { icon: '✨', bg: 'bg-[#EAF5EC]', title: 'Modernisation de jardins existants', desc: 'Transformez un espace vert classique en jardin intelligent, esthétique et économe en eau.' },
-    { icon: '💧', bg: 'bg-[#E9DDF7]', title: 'Irrigation intelligente', desc: 'Systèmes goutte-à-goutte pilotés par l’humidité réelle du sol avec programmation et contrôle manuel.' },
-    { icon: '📡', bg: 'bg-[#EAF5EC]', title: 'Installation de capteurs', desc: 'Sondes d’humidité, température, débitmètres et stations météo ESP32 installés par nos techniciens.' },
-    { icon: '☀️', bg: 'bg-[#FBF2D6]', title: 'Éclairage solaire', desc: 'Balises solaires LED chaleureuses et basse consommation pour sublimer vos allées et terrasses.' },
-    { icon: '🤝', bg: 'bg-[#E9DDF7]', title: 'Intégration technologique B2B', desc: 'Accompagnement des hôtels, riads, promoteurs et paysagistes pour des projets connectés clés en main.' }
-  ];
+  readonly placeholderImg = '/assets/images/plant-placeholder.svg';
+  readonly plants = signal<PlantV2SummaryDto[]>([]);
+  readonly services = signal<ServiceDto[]>([]);
+  readonly activeService = signal<ServiceDto | null>(null);
 
   ngOnInit(): void {
-    this.fetchPlants();
-  }
-
-  selectCategory(cat: string): void {
-    this.selectedCategory.set(cat);
-    this.fetchPlants();
-  }
-
-  displayedPlants(): any[] {
-    const list = this.plants();
-    return this.showAll() ? list : list.slice(0, 6);
-  }
-
-  private fetchPlants(): void {
-    this.api.getPlants({ category: this.selectedCategory() || undefined }).subscribe({
-      next: (data) => this.plants.set(data as PlantDto[]),
+    this.api.getServices().subscribe({
+      next: (data) => this.services.set(data),
       error: () => {}
     });
+    this.api.getBotanicalPlantsV2({ lang: this.i18n.currentLang() }).subscribe({
+      next: (data) => this.plants.set(data.slice(0, 6)),
+      error: () => {}
+    });
+  }
+
+  onImgError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (img && !img.src.endsWith('plant-placeholder.svg')) {
+      img.src = this.placeholderImg;
+    }
+  }
+
+  onServiceSelected(srv: ServiceDto): void {
+    this.activeService.set(null);
+    if (this.auth.isAuthenticated()) {
+      if (this.auth.isPro()) {
+        this.router.navigate(['/b2b/requests'], { queryParams: { serviceId: srv.id } });
+      } else if (this.auth.isClient()) {
+        this.router.navigate(['/b2c/services'], { queryParams: { serviceId: srv.id } });
+      } else {
+        this.router.navigate(['/admin/services']);
+      }
+      return;
+    }
+    this.router.navigate(['/auth'], {
+      queryParams: { mode: 'signup', type: srv.targetAudience === 'B2B' ? 'PRO' : 'USER' }
+    });
+  }
+
+  onEquipmentServiceRequested(serviceCode: string): void {
+    const match = this.services().find((s) => s.code === serviceCode);
+    if (match) {
+      this.activeService.set(match);
+    } else {
+      document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+
+  serviceIcon(icon?: string): string {
+    return resolveServiceIcon(icon);
   }
 }

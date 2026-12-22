@@ -110,6 +110,7 @@ public class BotanicalService {
                    ps.sun_level, ps.min_hours AS sun_min_hours, ps.max_hours AS sun_max_hours, ps.notes AS sun_notes,
                    car.maintenance_instructions, car.fertilizer_recommendation, car.pruning_instructions,
                    cr.frost_min_c, cr.heat_max_c, cr.rainfall_min_mm, cr.rainfall_max_mm, cr.notes AS climate_notes,
+                   (SELECT pi.url FROM plant_images pi WHERE pi.plant_id = p.id ORDER BY pi.is_primary DESC LIMIT 1) AS plant_image_url,
                    (SELECT cat.image_url FROM plants_catalog cat WHERE cat.plant_id = p.id LIMIT 1) AS catalog_image_url,
                    (SELECT cat.price_mad FROM plants_catalog cat WHERE cat.plant_id = p.id LIMIT 1) AS price_mad,
                    (SELECT cat.id FROM plants_catalog cat WHERE cat.plant_id = p.id LIMIT 1) AS catalog_id
@@ -157,7 +158,9 @@ public class BotanicalService {
             m.put("rainfallMinMm", rs.getObject("rainfall_min_mm"));
             m.put("rainfallMaxMm", rs.getObject("rainfall_max_mm"));
             m.put("climateNotes", rs.getString("climate_notes"));
-            m.put("imageUrl", rs.getString("catalog_image_url"));
+            String img = rs.getString("plant_image_url");
+            if (img == null || img.isBlank()) img = rs.getString("catalog_image_url");
+            m.put("imageUrl", img);
             m.put("priceMad", rs.getBigDecimal("price_mad"));
             return m;
         }, plantId);
@@ -469,6 +472,443 @@ public class BotanicalService {
 
     public void deleteDisease(Long id) {
         jdbc.update("DELETE FROM diseases WHERE id = ?", id);
+    }
+
+    // ----------------- V2 BOTANICAL & REGIONS (Iteration 2) -----------------
+
+    public List<ma.morningglory.dto.PlatformDtos.PlantV2SummaryDto> listPlantsV2(
+            String q,
+            String category,
+            String region,
+            String soil,
+            String water,
+            String sun,
+            String benefit,
+            Boolean allergySafe,
+            Boolean kidsSafe,
+            Boolean petsSafe,
+            String lang) {
+        String l = lang == null ? "FR" : lang.trim().toUpperCase(Locale.ROOT);
+        StringBuilder sql = new StringBuilder("""
+            SELECT p.id, p.slug, p.scientific_name, p.name_fr, p.name_ar, p.name_en,
+                   p.description_fr, p.description_ar, p.description_en,
+                   pc.code AS category_code, pc.name_fr AS category_fr, pc.name_ar AS category_ar, pc.name_en AS category_en,
+                   p.water_need, p.drought_tolerance, p.salt_tolerance, ps.sun_level,
+                   p.is_indoor, p.is_outdoor, p.is_toxic, p.is_endemic_morocco, p.mature_size_label,
+                   p.ideal_temp_min_c, p.ideal_temp_max_c, p.benefits,
+                   (SELECT cat.image_url FROM plants_catalog cat WHERE cat.plant_id = p.id LIMIT 1) AS catalog_image_url,
+                   (SELECT cat.price_mad FROM plants_catalog cat WHERE cat.plant_id = p.id LIMIT 1) AS price_mad,
+                   (SELECT pi.url FROM plant_images pi WHERE pi.plant_id = p.id ORDER BY pi.is_primary DESC LIMIT 1) AS plant_image_url,
+                   (SELECT COUNT(*) FROM plant_health_precautions php WHERE php.plant_id = p.id) AS precaution_count,
+                   (SELECT php.severity FROM plant_health_precautions php
+                     WHERE php.plant_id = p.id
+                     ORDER BY CASE php.severity WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END
+                     LIMIT 1) AS max_precaution_severity,
+                   (SELECT ARRAY_AGG(DISTINCT php.precaution_type) FROM plant_health_precautions php WHERE php.plant_id = p.id) AS precaution_types
+              FROM plants p
+              JOIN plant_categories pc ON pc.id = p.category_id
+              LEFT JOIN plant_sunlight ps ON ps.plant_id = p.id
+             WHERE 1=1
+            """);
+
+        List<Object> params = new ArrayList<>();
+        if (q != null && !q.isBlank()) {
+            String like = "%" + q.trim().toLowerCase(Locale.ROOT) + "%";
+            sql.append(" AND (LOWER(p.name_fr) LIKE ? OR LOWER(p.name_ar) LIKE ? OR LOWER(p.name_en) LIKE ? OR LOWER(p.scientific_name) LIKE ? OR LOWER(p.description_fr) LIKE ?)");
+            for (int i = 0; i < 5; i++) params.add(like);
+        }
+        if (category != null && !category.isBlank()) {
+            sql.append(" AND pc.code = ?");
+            params.add(category.trim().toUpperCase(Locale.ROOT));
+        }
+        if (region != null && !region.isBlank()) {
+            sql.append("""
+                 AND EXISTS (
+                     SELECT 1 FROM plant_regions pr
+                       JOIN regions r ON r.id = pr.region_id
+                      WHERE pr.plant_id = p.id AND UPPER(r.code) = ?
+                 )
+                """);
+            params.add(region.trim().toUpperCase(Locale.ROOT));
+        }
+        if (soil != null && !soil.isBlank()) {
+            sql.append("""
+                 AND EXISTS (
+                     SELECT 1 FROM plant_soil_requirements sr
+                       JOIN soil_types st ON st.id = sr.soil_type_id
+                      WHERE sr.plant_id = p.id AND UPPER(st.code) = ?
+                 )
+                """);
+            params.add(soil.trim().toUpperCase(Locale.ROOT));
+        }
+        if (water != null && !water.isBlank()) {
+            sql.append(" AND p.water_need = ?");
+            params.add(water.trim().toUpperCase(Locale.ROOT));
+        }
+        if (sun != null && !sun.isBlank()) {
+            sql.append(" AND ps.sun_level = ?");
+            params.add(sun.trim().toUpperCase(Locale.ROOT));
+        }
+        if (benefit != null && !benefit.isBlank()) {
+            sql.append(" AND ? = ANY(p.benefits)");
+            params.add(benefit.trim().toUpperCase(Locale.ROOT));
+        }
+        if (Boolean.TRUE.equals(allergySafe)) {
+            sql.append("""
+                 AND NOT EXISTS (
+                     SELECT 1 FROM plant_health_precautions php
+                      WHERE php.plant_id = p.id AND php.precaution_type IN ('POLLEN_ALLERGY', 'ASTHMA')
+                 )
+                """);
+        }
+        if (Boolean.TRUE.equals(kidsSafe)) {
+            sql.append("""
+                 AND p.is_toxic = FALSE
+                 AND NOT EXISTS (
+                     SELECT 1 FROM plant_health_precautions php
+                      WHERE php.plant_id = p.id AND php.precaution_type = 'CHILD_TOXIC'
+                 )
+                """);
+        }
+        if (Boolean.TRUE.equals(petsSafe)) {
+            sql.append("""
+                 AND NOT EXISTS (
+                     SELECT 1 FROM plant_health_precautions php
+                      WHERE php.plant_id = p.id AND php.precaution_type = 'PET_TOXIC'
+                 )
+                """);
+        }
+        sql.append(" ORDER BY (CASE WHEN (SELECT pi.url FROM plant_images pi WHERE pi.plant_id = p.id LIMIT 1) IS NOT NULL OR (SELECT cat.image_url FROM plants_catalog cat WHERE cat.plant_id = p.id LIMIT 1) IS NOT NULL THEN 0 ELSE 1 END), p.name_fr ASC");
+
+        return jdbc.query(sql.toString(), (rs, rn) -> {
+            String nameFr = rs.getString("name_fr");
+            String nameAr = rs.getString("name_ar");
+            String nameEn = rs.getString("name_en");
+            String descFr = rs.getString("description_fr");
+            String descAr = rs.getString("description_ar");
+            String descEn = rs.getString("description_en");
+            String catFr = rs.getString("category_fr");
+            String catAr = rs.getString("category_ar");
+            String catEn = rs.getString("category_en");
+            String img = rs.getString("plant_image_url");
+            if (img == null || img.isBlank()) img = rs.getString("catalog_image_url");
+
+            return new ma.morningglory.dto.PlatformDtos.PlantV2SummaryDto(
+                    rs.getLong("id"),
+                    rs.getString("slug"),
+                    rs.getString("scientific_name"),
+                    pickLang(l, nameFr, nameAr, nameEn),
+                    nameFr,
+                    nameAr,
+                    nameEn,
+                    pickLang(l, descFr, descAr, descEn),
+                    rs.getString("category_code"),
+                    pickLang(l, catFr, catAr, catEn),
+                    rs.getString("water_need"),
+                    rs.getString("drought_tolerance"),
+                    rs.getString("salt_tolerance"),
+                    rs.getString("sun_level"),
+                    rs.getBoolean("is_indoor"),
+                    rs.getBoolean("is_outdoor"),
+                    rs.getBoolean("is_toxic"),
+                    rs.getBoolean("is_endemic_morocco"),
+                    rs.getString("mature_size_label"),
+                    rs.getBigDecimal("ideal_temp_min_c"),
+                    rs.getBigDecimal("ideal_temp_max_c"),
+                    readTextArray(rs.getArray("benefits")),
+                    rs.getString("max_precaution_severity"),
+                    rs.getInt("precaution_count"),
+                    readTextArray(rs.getArray("precaution_types")),
+                    img,
+                    rs.getBigDecimal("price_mad")
+            );
+        }, params.toArray());
+    }
+
+    public ma.morningglory.dto.PlatformDtos.PlantExtrasDto getPlantExtras(Long plantId) {
+        List<Map<String, Object>> exists = jdbc.queryForList(
+                "SELECT id, category_id, water_need, benefits FROM plants WHERE id = ?", plantId);
+        if (exists.isEmpty()) {
+            return null;
+        }
+        Long categoryId = ((Number) exists.get(0).get("category_id")).longValue();
+        String waterNeed = String.valueOf(exists.get(0).get("water_need"));
+        List<String> benefits = jdbc.queryForList(
+                "SELECT unnest(benefits) FROM plants WHERE id = ?", String.class, plantId);
+
+        List<ma.morningglory.dto.PlatformDtos.HealthPrecautionDto> precautions = jdbc.query("""
+            SELECT php.id, php.precaution_type, php.severity, php.note_fr, php.note_ar, php.note_en,
+                   ds.code AS source_code, ds.name AS source_name, php.verification_status
+              FROM plant_health_precautions php
+              LEFT JOIN data_sources ds ON ds.id = php.source_id
+             WHERE php.plant_id = ?
+             ORDER BY CASE php.severity WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END, php.precaution_type
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.HealthPrecautionDto(
+                rs.getLong("id"),
+                rs.getString("precaution_type"),
+                rs.getString("severity"),
+                rs.getString("note_fr"),
+                rs.getString("note_ar"),
+                rs.getString("note_en"),
+                rs.getString("source_code"),
+                rs.getString("source_name"),
+                rs.getString("verification_status")
+        ), plantId);
+
+        List<ma.morningglory.dto.PlatformDtos.RelatedPlantDto> related = jdbc.query("""
+            SELECT p.id, p.slug, p.scientific_name, p.name_fr, p.name_ar, p.name_en,
+                   pc.code AS category_code, p.water_need
+              FROM plants p
+              JOIN plant_categories pc ON pc.id = p.category_id
+             WHERE p.id <> ? AND (p.category_id = ? OR p.water_need = ?)
+             ORDER BY (CASE WHEN p.category_id = ? AND p.water_need = ? THEN 0 WHEN p.category_id = ? THEN 1 ELSE 2 END), p.name_fr
+             LIMIT 6
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RelatedPlantDto(
+                rs.getLong("id"),
+                rs.getString("slug"),
+                rs.getString("scientific_name"),
+                rs.getString("name_fr"),
+                rs.getString("name_ar"),
+                rs.getString("name_en"),
+                rs.getString("category_code"),
+                rs.getString("water_need")
+        ), plantId, categoryId, waterNeed, categoryId, waterNeed, categoryId);
+
+        List<ma.morningglory.dto.PlatformDtos.RegionPresenceDto> regions = jdbc.query("""
+            SELECT r.id, r.code, r.name_fr, r.name_ar, r.name_en, pr.presence
+              FROM plant_regions pr
+              JOIN regions r ON r.id = pr.region_id
+             WHERE pr.plant_id = ?
+             ORDER BY r.name_fr
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RegionPresenceDto(
+                rs.getLong("id"),
+                rs.getString("code"),
+                rs.getString("name_fr"),
+                rs.getString("name_ar"),
+                rs.getString("name_en"),
+                rs.getString("presence")
+        ), plantId);
+
+        return new ma.morningglory.dto.PlatformDtos.PlantExtrasDto(plantId, precautions, benefits, related, regions);
+    }
+
+    public List<ma.morningglory.dto.PlatformDtos.RegionSummaryDto> listRegions() {
+        return jdbc.query("""
+            SELECT r.id, r.code, r.name_fr, r.name_ar, r.name_en, r.capital_city,
+                   rw.basin_name, rw.water_stress_level, rw.salinity_hardness_level, rw.verification_status,
+                   (SELECT COUNT(*) FROM cities c WHERE c.region_id = r.id) AS city_count,
+                   (SELECT COUNT(*) FROM region_soil_profiles rsp WHERE rsp.region_id = r.id) AS soil_count
+              FROM regions r
+              LEFT JOIN region_water_profiles rw ON rw.region_id = r.id
+             ORDER BY r.name_fr ASC
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RegionSummaryDto(
+                rs.getLong("id"),
+                rs.getString("code"),
+                rs.getString("name_fr"),
+                rs.getString("name_ar"),
+                rs.getString("name_en"),
+                rs.getString("capital_city"),
+                rs.getString("basin_name"),
+                rs.getString("water_stress_level"),
+                rs.getString("salinity_hardness_level"),
+                rs.getInt("city_count"),
+                rs.getInt("soil_count"),
+                rs.getString("verification_status")
+        ));
+    }
+
+    public ma.morningglory.dto.PlatformDtos.RegionDetailDto getRegionDetail(String code) {
+        String norm = code.trim().toUpperCase(Locale.ROOT);
+        List<ma.morningglory.dto.PlatformDtos.RegionSummaryDto> summaries = jdbc.query("""
+            SELECT r.id, r.code, r.name_fr, r.name_ar, r.name_en, r.capital_city,
+                   rw.basin_name, rw.water_stress_level, rw.salinity_hardness_level, rw.verification_status,
+                   (SELECT COUNT(*) FROM cities c WHERE c.region_id = r.id) AS city_count,
+                   (SELECT COUNT(*) FROM region_soil_profiles rsp WHERE rsp.region_id = r.id) AS soil_count
+              FROM regions r
+              LEFT JOIN region_water_profiles rw ON rw.region_id = r.id
+             WHERE UPPER(r.code) = ?
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RegionSummaryDto(
+                rs.getLong("id"),
+                rs.getString("code"),
+                rs.getString("name_fr"),
+                rs.getString("name_ar"),
+                rs.getString("name_en"),
+                rs.getString("capital_city"),
+                rs.getString("basin_name"),
+                rs.getString("water_stress_level"),
+                rs.getString("salinity_hardness_level"),
+                rs.getInt("city_count"),
+                rs.getInt("soil_count"),
+                rs.getString("verification_status")
+        ), norm);
+
+        if (summaries.isEmpty()) {
+            return null;
+        }
+        ma.morningglory.dto.PlatformDtos.RegionSummaryDto region = summaries.get(0);
+
+        List<ma.morningglory.dto.PlatformDtos.RegionWaterProfileDto> waterRows = jdbc.query("""
+            SELECT rw.basin_name, rw.water_stress_level, rw.main_source_fr, rw.irrigation_quality_fr,
+                   rw.salinity_hardness_level, rw.restrictions_fr, rw.saving_methods_fr, rw.treated_water_reuse_fr,
+                   ds.code AS source_code, rw.verification_status
+              FROM region_water_profiles rw
+              LEFT JOIN data_sources ds ON ds.id = rw.source_id
+             WHERE rw.region_id = ?
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RegionWaterProfileDto(
+                rs.getString("basin_name"),
+                rs.getString("water_stress_level"),
+                rs.getString("main_source_fr"),
+                rs.getString("irrigation_quality_fr"),
+                rs.getString("salinity_hardness_level"),
+                rs.getString("restrictions_fr"),
+                rs.getString("saving_methods_fr"),
+                rs.getString("treated_water_reuse_fr"),
+                rs.getString("source_code"),
+                rs.getString("verification_status")
+        ), region.id());
+        ma.morningglory.dto.PlatformDtos.RegionWaterProfileDto waterProfile = waterRows.isEmpty() ? null : waterRows.get(0);
+
+        List<ma.morningglory.dto.PlatformDtos.RegionSoilProfileDto> soilProfiles = jdbc.query("""
+            SELECT rsp.id, st.code AS soil_code, st.name_fr AS soil_name_fr, st.name_ar AS soil_name_ar, st.name_en AS soil_name_en,
+                   rsp.dominance, rsp.texture_fr, rsp.ph_note, rsp.drainage_level, rsp.salinity_risk, rsp.amendments_fr,
+                   ds.code AS source_code, rsp.verification_status
+              FROM region_soil_profiles rsp
+              LEFT JOIN soil_types st ON st.id = rsp.soil_type_id
+              LEFT JOIN data_sources ds ON ds.id = rsp.source_id
+             WHERE rsp.region_id = ?
+             ORDER BY CASE rsp.dominance WHEN 'DOMINANT' THEN 1 WHEN 'COMMON' THEN 2 ELSE 3 END
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RegionSoilProfileDto(
+                rs.getLong("id"),
+                rs.getString("soil_code"),
+                rs.getString("soil_name_fr"),
+                rs.getString("soil_name_ar"),
+                rs.getString("soil_name_en"),
+                rs.getString("dominance"),
+                rs.getString("texture_fr"),
+                rs.getString("ph_note"),
+                rs.getString("drainage_level"),
+                rs.getString("salinity_risk"),
+                rs.getString("amendments_fr"),
+                rs.getString("source_code"),
+                rs.getString("verification_status")
+        ), region.id());
+
+        List<ma.morningglory.dto.PlatformDtos.RegionCityDto> cities = jdbc.query("""
+            SELECT c.id, c.slug, c.name_fr, c.name_ar, c.name_en,
+                   cz.code AS climate_zone_code, cz.name_fr AS climate_zone_name_fr,
+                   c.is_regional_capital, vc.temp_min_c, vc.temp_max_c, vc.rainfall_mm
+              FROM cities c
+              LEFT JOIN climate_zones cz ON cz.id = c.climate_zone_id
+              LEFT JOIN v_city_climate vc ON vc.city_id = c.id
+             WHERE c.region_id = ?
+             ORDER BY c.is_regional_capital DESC, c.name_fr ASC
+            """, (rs, rn) -> new ma.morningglory.dto.PlatformDtos.RegionCityDto(
+                rs.getLong("id"),
+                rs.getString("slug"),
+                rs.getString("name_fr"),
+                rs.getString("name_ar"),
+                rs.getString("name_en"),
+                rs.getString("climate_zone_code"),
+                rs.getString("climate_zone_name_fr"),
+                rs.getBoolean("is_regional_capital"),
+                rs.getBigDecimal("temp_min_c"),
+                rs.getBigDecimal("temp_max_c"),
+                rs.getBigDecimal("rainfall_mm")
+        ), region.id());
+
+        // Critères calculés depuis les vraies données de la région (jamais inventés)
+        String stress = waterProfile != null && waterProfile.waterStressLevel() != null
+                ? waterProfile.waterStressLevel()
+                : "MEDIUM";
+        boolean highStress = "HIGH".equals(stress) || "VERY_HIGH".equals(stress);
+        boolean highSalinity = soilProfiles.stream().anyMatch(s -> "HIGH".equals(s.salinityRisk()))
+                || (waterProfile != null && "HIGH".equals(waterProfile.salinityHardnessLevel()));
+        java.math.BigDecimal minRegionalTemp = cities.stream()
+                .map(ma.morningglory.dto.PlatformDtos.RegionCityDto::tempMinC)
+                .filter(Objects::nonNull)
+                .min(java.math.BigDecimal::compareTo)
+                .orElse(null);
+        boolean frostRisk = minRegionalTemp != null && minRegionalTemp.doubleValue() <= 4.0;
+
+        List<ma.morningglory.dto.PlatformDtos.RegionPlantAdviceDto> recommended = jdbc.query("""
+            SELECT p.id, p.slug, p.scientific_name, p.name_fr, p.name_ar, p.name_en,
+                   p.water_need, p.drought_tolerance, p.salt_tolerance,
+                   pr.presence, cr.frost_min_c
+              FROM plants p
+              LEFT JOIN plant_regions pr ON pr.plant_id = p.id AND pr.region_id = ?
+              LEFT JOIN plant_climate_requirements cr ON cr.plant_id = p.id
+             WHERE p.is_outdoor = TRUE
+               AND (? = FALSE OR p.water_need = 'LOW')
+               AND (? = FALSE OR p.salt_tolerance IN ('HIGH', 'MEDIUM') OR p.salt_tolerance IS NULL)
+               AND (? = FALSE OR cr.frost_min_c IS NULL OR cr.frost_min_c <= ?)
+             ORDER BY (CASE WHEN pr.plant_id IS NOT NULL THEN 0 ELSE 1 END),
+                      (CASE p.drought_tolerance WHEN 'HIGH' THEN 0 WHEN 'MEDIUM' THEN 1 ELSE 2 END),
+                      p.name_fr
+             LIMIT 12
+            """, (rs, rn) -> {
+                String reason = rs.getString("presence") != null
+                        ? "Adaptée/présente dans la région (" + rs.getString("presence") + ")"
+                        : (highStress ? "Faible besoin en eau adapté au stress hydrique " + stress
+                            : "Profil climatique et tolérance compatibles");
+                if (highSalinity && "HIGH".equals(rs.getString("salt_tolerance"))) {
+                    reason += " · tolère la salinité";
+                }
+                return new ma.morningglory.dto.PlatformDtos.RegionPlantAdviceDto(
+                        rs.getLong("id"), rs.getString("slug"), rs.getString("scientific_name"),
+                        rs.getString("name_fr"), rs.getString("name_ar"), rs.getString("name_en"),
+                        rs.getString("water_need"), rs.getString("drought_tolerance"), rs.getString("salt_tolerance"),
+                        reason
+                );
+            }, region.id(), highStress, highSalinity, frostRisk, minRegionalTemp != null ? minRegionalTemp : java.math.BigDecimal.ZERO);
+
+        List<ma.morningglory.dto.PlatformDtos.RegionPlantAdviceDto> avoid = jdbc.query("""
+            SELECT p.id, p.slug, p.scientific_name, p.name_fr, p.name_ar, p.name_en,
+                   p.water_need, p.drought_tolerance, p.salt_tolerance, cr.frost_min_c
+              FROM plants p
+              LEFT JOIN plant_climate_requirements cr ON cr.plant_id = p.id
+             WHERE p.is_outdoor = TRUE
+               AND (
+                    (? = TRUE AND p.water_need = 'HIGH')
+                 OR (? = TRUE AND p.salt_tolerance = 'LOW')
+                 OR (? = TRUE AND cr.frost_min_c IS NOT NULL AND cr.frost_min_c > ?)
+               )
+             ORDER BY (CASE p.water_need WHEN 'HIGH' THEN 0 ELSE 1 END), p.name_fr
+             LIMIT 10
+            """, (rs, rn) -> {
+                List<String> reasons = new ArrayList<>();
+                if (highStress && "HIGH".equals(rs.getString("water_need"))) {
+                    reasons.add("Besoin en eau élevé (stress hydrique " + stress + ")");
+                }
+                if (highSalinity && "LOW".equals(rs.getString("salt_tolerance"))) {
+                    reasons.add("Sensible à la salinité");
+                }
+                java.math.BigDecimal fm = rs.getBigDecimal("frost_min_c");
+                if (frostRisk && fm != null && fm.compareTo(minRegionalTemp) > 0) {
+                    reasons.add("Sensible au gel (seuil " + fm + "°C vs min estimé " + minRegionalTemp + "°C)");
+                }
+                return new ma.morningglory.dto.PlatformDtos.RegionPlantAdviceDto(
+                        rs.getLong("id"), rs.getString("slug"), rs.getString("scientific_name"),
+                        rs.getString("name_fr"), rs.getString("name_ar"), rs.getString("name_en"),
+                        rs.getString("water_need"), rs.getString("drought_tolerance"), rs.getString("salt_tolerance"),
+                        String.join(" · ", reasons)
+                );
+            }, highStress, highSalinity, frostRisk, minRegionalTemp != null ? minRegionalTemp : java.math.BigDecimal.ZERO);
+
+        Map<String, Object> criteria = new LinkedHashMap<>();
+        criteria.put("waterStressLevel", stress);
+        criteria.put("highWaterStress", highStress);
+        criteria.put("highSalinityRisk", highSalinity);
+        criteria.put("frostRisk", frostRisk);
+        criteria.put("minEstimatedTempC", minRegionalTemp);
+        criteria.put("verificationNote", "Calculé dynamiquement à partir de la base PostgreSQL (données marquées TO_VERIFY tant que non validées officiellement).");
+
+        return new ma.morningglory.dto.PlatformDtos.RegionDetailDto(region, waterProfile, soilProfiles, cities, recommended, avoid, criteria);
+    }
+
+    private String pickLang(String lang, String fr, String ar, String en) {
+        if ("AR".equals(lang) && ar != null && !ar.isBlank()) return ar;
+        if ("EN".equals(lang) && en != null && !en.isBlank()) return en;
+        return fr;
     }
 
     private List<String> readTextArray(Array sqlArray) {

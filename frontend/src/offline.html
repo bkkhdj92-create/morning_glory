@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#59358F">
+  <title>Connexion indisponible — The Morning Glory</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(160deg, #F3EDFC 0%, #FFFFFF 55%, #EAF5EC 100%);
+      color: #292044;
+    }
+    .card {
+      max-width: 440px;
+      width: 100%;
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 36px 28px;
+      text-align: center;
+      border: 1px solid rgba(89, 53, 143, 0.14);
+      box-shadow: 0 20px 50px -20px rgba(89, 53, 143, 0.25);
+    }
+    img { width: 88px; height: 88px; object-fit: contain; margin-bottom: 12px; }
+    .badge {
+      display: inline-block;
+      background: #FBF2D6;
+      color: #6A5010;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    h1 { font-family: Georgia, serif; font-size: 24px; margin: 0 0 10px; color: #292044; }
+    p { font-size: 14px; line-height: 1.55; color: #6E6288; margin: 0 0 18px; }
+    .note {
+      background: #F3EDFC;
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 12px;
+      color: #59358F;
+      margin-bottom: 22px;
+    }
+    button {
+      background: linear-gradient(90deg, #59358F, #6E45AA);
+      color: #FFFFFF;
+      border: 0;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.94; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img src="/assets/images/morning-glory-logo.svg" alt="The Morning Glory">
+    <div class="badge">Hors ligne / Serveur inaccessible</div>
+    <h1>Connexion indisponible</h1>
+    <p>
+      Impossible de joindre le serveur Morning Glory pour le moment.
+      Vérifiez votre connexion Internet ou que le backend est démarré.
+    </p>
+    <div class="note">
+      Pour garantir la fiabilité des données, aucune fausse donnée n'est affichée en mode hors ligne.
+    </div>
+    <button type="button" onclick="window.location.reload()">Réessayer</button>
+  </main>
+</body>
+</html>

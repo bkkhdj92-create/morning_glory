@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { DashboardResponse, GardenDto, PlantDto, ZoneTelemetryDto } from '../../../core/models/api.models';
 import { TranslatePipe } from '../../../core/pipes/translate.pipe';
 
@@ -78,7 +79,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
               <button (click)="removeGarden(g.id); $event.stopPropagation()" class="text-xs font-semibold text-red-600 hover:underline">
                 Supprimer
               </button>
-              <a routerLink="/app/design-3d" (click)="$event.stopPropagation()" class="ms-auto text-xs font-semibold text-[#4B8B59] hover:underline">
+              <a [routerLink]="auth.isPro() ? '/b2b/design-3d' : '/b2c/design-3d'" (click)="$event.stopPropagation()" class="ms-auto text-xs font-semibold text-[#4B8B59] hover:underline">
                 Design 3D →
               </a>
             </div>
@@ -196,6 +197,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
 })
 export class MyGardenComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly auth = inject(AuthService);
 
   readonly gardens = signal<GardenDto[]>([]);
   readonly selectedGardenId = signal<number | null>(null);

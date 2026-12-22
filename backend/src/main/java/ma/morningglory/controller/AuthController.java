@@ -1,7 +1,9 @@
 package ma.morningglory.controller;
 
 import jakarta.validation.Valid;
+import ma.morningglory.dto.AuthDtos.AuthConfigResponse;
 import ma.morningglory.dto.AuthDtos.AuthResponse;
+import ma.morningglory.dto.AuthDtos.DemoLoginRequest;
 import ma.morningglory.dto.AuthDtos.LoginRequest;
 import ma.morningglory.dto.AuthDtos.RegisterRequest;
 import ma.morningglory.dto.AuthDtos.UpdateLanguageRequest;
@@ -23,6 +25,16 @@ public class AuthController {
 
     public AuthController(AuthService authService) {
         this.authService = authService;
+    }
+
+    @GetMapping("/config")
+    public AuthConfigResponse config() {
+        return new AuthConfigResponse(authService.isDemoMode());
+    }
+
+    @PostMapping("/demo-login")
+    public ResponseEntity<AuthResponse> demoLogin(@Valid @RequestBody DemoLoginRequest request) {
+        return ResponseEntity.ok(authService.demoLogin(request.role()));
     }
 
     @PostMapping("/register")

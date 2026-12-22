@@ -48,13 +48,13 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
           <p class="text-sm text-[#6E6288] max-w-md mx-auto">
             Ajoutez votre jardin pour suivre vos zones, vos plantes et planifier votre conception 3D.
           </p>
-          <a routerLink="/app/my-garden" class="mg-btn-primary">🌿 Aller à Mon Jardin</a>
+          <a routerLink="/b2c/my-garden" class="mg-btn-primary">🌿 Aller à Mon Jardin</a>
         </div>
       }
 
       <!-- Hero Garden Card matching mockup top-right -->
       <div class="grid lg:grid-cols-12 gap-6">
-        <a routerLink="/app/my-garden"
+        <a routerLink="/b2c/my-garden"
            class="lg:col-span-7 relative rounded-[2rem] overflow-hidden shadow-[0_18px_45px_-16px_rgba(89,53,143,0.28)] border-2 border-white group min-h-[240px] sm:min-h-[290px] flex flex-col justify-end">
           <img src="/assets/images/hero-garden.jpg" alt="Mon Jardin"
                class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
@@ -80,25 +80,25 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
 
         <!-- 4 Iconic Shortcut Cards faithful to mockup -->
         <div class="lg:col-span-5 grid grid-cols-2 gap-4">
-          <a routerLink="/app/design-3d" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#F3EDFC]/70">
+          <a routerLink="/b2c/design-3d" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#F3EDFC]/70">
             <div class="w-12 h-12 rounded-2xl bg-[#E9DDF7] text-[#59358F] flex items-center justify-center text-2xl">🏡</div>
             <p class="font-semibold text-sm text-[#292044]">Design 3D</p>
             <p class="text-[11px] text-[#6E6288]">Conception interactive</p>
           </a>
 
-          <a routerLink="/app/devices" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#EAF5EC]/60">
+          <a routerLink="/b2c/devices" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#EAF5EC]/60">
             <div class="w-12 h-12 rounded-2xl bg-[#EAF5EC] text-[#4B8B59] flex items-center justify-center text-2xl">💧</div>
             <p class="font-semibold text-sm text-[#292044]">Arrosage Automatique</p>
             <p class="text-[11px] text-[#6E6288]">Manuel & règles auto</p>
           </a>
 
-          <a routerLink="/app/analysis" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#F3EDFC]/70">
+          <a routerLink="/b2c/analysis" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#F3EDFC]/70">
             <div class="w-12 h-12 rounded-2xl bg-[#E9DDF7] text-[#59358F] flex items-center justify-center text-2xl">🔬</div>
             <p class="font-semibold text-sm text-[#292044]">Analyse des Plantes</p>
             <p class="text-[11px] text-[#6E6288]">Diagnostic & 28 maladies</p>
           </a>
 
-          <a routerLink="/app/devices" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#EAF5EC]/60">
+          <a routerLink="/b2c/devices" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#EAF5EC]/60">
             <div class="w-12 h-12 rounded-2xl bg-[#EAF5EC] text-[#4B8B59] flex items-center justify-center text-2xl">📊</div>
             <p class="font-semibold text-sm text-[#292044]">Capteurs & Suivi</p>
             <p class="text-[11px] text-[#6E6288]">Humidité, temp., alertes</p>
@@ -138,7 +138,7 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
           <div class="lg:col-span-2 mg-card p-6 space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="font-display text-xl font-bold text-[#292044]">🔔 {{ 'CLIENT.ACTIVE_ALERTS' | translate }}</h3>
-              <a routerLink="/app/devices" class="text-xs font-semibold text-[#59358F] hover:underline">Voir capteurs →</a>
+              <a routerLink="/b2c/devices" class="text-xs font-semibold text-[#59358F] hover:underline">Voir capteurs →</a>
             </div>
             @if (d.activeAlerts.length === 0) {
               <div class="p-4 rounded-2xl bg-[#EAF5EC] text-[#2F6A3C] text-sm font-medium flex items-center gap-2">
@@ -168,20 +168,20 @@ import { TranslatePipe } from '../../../core/pipes/translate.pipe';
 
           <div class="mg-card p-6 space-y-3 bg-gradient-to-br from-white to-[#F3EDFC]">
             <h3 class="font-display text-xl font-bold text-[#292044]">Raccourcis utiles</h3>
-            <a routerLink="/app/catalog" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
-              <span class="text-sm font-semibold">🌺 Catalogue (73 plantes)</span>
+            <a routerLink="/b2c/catalog" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+              <span class="text-sm font-semibold">🌺 Catalogue (194 plantes)</span>
               <span class="text-[#59358F]">→</span>
             </a>
-            <a routerLink="/app/assistant" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+            <a routerLink="/b2c/assistant" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
               <span class="text-sm font-semibold">💬 Assistant Morning Glory</span>
               <span class="text-[#59358F]">→</span>
             </a>
-            <a routerLink="/app/gardeners" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+            <a routerLink="/b2c/services" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
               <span class="text-sm font-semibold">🛠️ Demander un service</span>
               <span class="text-[#59358F]">→</span>
             </a>
-            <a routerLink="/app/b2b" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
-              <span class="text-sm font-semibold">🏢 Espace Pro B2B</span>
+            <a routerLink="/b2c/notifications" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+              <span class="text-sm font-semibold">🔔 Notifications & suivis</span>
               <span class="text-[#59358F]">→</span>
             </a>
           </div>

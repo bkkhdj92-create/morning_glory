@@ -1,169 +1,127 @@
-# 🌸 Morning Glory — Jardinage Intelligent IA & IoT (Tétouan, Maroc)
+# THE MORNING GLORY — Nature Meets Technology
 
-> **Concept :** Comme le liseron (*Morning Glory*) qui s'ouvre chaque matin à la lumière, votre jardin s'éveille, s'analyse et s'irrigue intelligemment tout en préservant les ressources hydriques du Maroc.
+> *« Votre jardin, notre passion, votre confort. »*
 
----
-
-## 1. Architecture du projet
-
-```text
-morning_glory/
-├── docker-compose.yml
-├── README.md
-├── backend/
-│   ├── Dockerfile
-│   ├── pom.xml
-│   └── src/main/
-│       ├── java/ma/morningglory/
-│       │   ├── MorningGloryApplication.java
-│       │   ├── config/OpenApiConfig.java
-│       │   ├── controller/ (Auth, Client, Iot, Plant, Chat, Admin)
-│       │   ├── dto/
-│       │   ├── exception/
-│       │   ├── model/ & model/enums/
-│       │   ├── repository/
-│       │   ├── security/ (JWT, SecurityConfig, DemoCredentialBootstrap)
-│       │   └── service/ (IoTSimulator, IotRuleEngine, CameraAi, ChatModel Mock/Gemini, Client, Admin)
-│       └── resources/
-│           ├── application.properties
-│           └── db/migration/
-│               ├── V1__init_schema.sql
-│               ├── V2__iot_and_plants.sql
-│               └── V3__chatbot_and_seed.sql
-└── frontend/
-    ├── Dockerfile
-    ├── nginx.conf
-    ├── package.json
-    ├── angular.json
-    ├── tailwind.config.js
-    └── src/
-        ├── assets/i18n/ (fr.json, ar.json)
-        └── app/
-            ├── core/ (guards, interceptors, models, pipes, services)
-            ├── shared/components/ (chart-card, chatbot-widget)
-            └── features/
-                ├── landing/
-                ├── auth/
-                ├── client/ (dashboard, devices, catalog, water-reports, gardeners, assistant)
-                └── admin/ (overview, requests, catalog, iot-fleet, users)
-```
+Plateforme web full-stack (PWA installable) de **jardinage intelligent et d'aménagement paysager soutenu par la technologie** couvrant les **12 régions du Maroc**. Elle propose trois espaces séparés par rôle (**B2C Particuliers**, **B2B Professionnels** et **Administration**), un catalogue botanique documenté (**194 espèces**, **192 photos locales sous licence**), un éditeur **3D WebGL (Three.js)**, un guide **Technologies & équipements** (12 équipements), un **suivi IoT simulé**, une **analyse informative des plantes** et un **chatbot trilingue (FR/AR/EN)**.
 
 ---
 
-## 2. Démarrage rapide (Docker Compose)
+## 1. Technologies utilisées
 
-Lancez PostgreSQL 15, le backend Spring Boot 3.2 et le frontend Angular (Nginx) en une seule commande :
-
-```bash
-docker compose up --build
-```
-
-Accès aux services :
-- **Frontend Angular :** http://localhost:4200
-- **Backend API :** http://localhost:8080
-- **Swagger / OpenAPI :** http://localhost:8080/swagger-ui.html
-
-### Activer le mode IA Google Gemini (optionnel)
-
-Par défaut, `APP_CHAT_MODE=MOCK` fonctionne hors ligne en lisant les données réelles du jardin en base. Pour activer Google Gemini :
-
-```bash
-APP_CHAT_MODE=GEMINI GEMINI_API_KEY=votre_cle_gemini docker compose up --build
-```
+- **Frontend** : Angular 17 (standalone), Tailwind CSS, Three.js (`0.169.0`), Chart.js (`4.4.3`), PWA (Service Worker `sw.js`, `manifest.webmanifest`, 11 icônes PNG officielles).
+- **Backend** : Java 17 (cible Maven, compatible JDK 21), Spring Boot `3.2.5`, Spring Security + JWT (`jjwt 0.12.5`), Spring Data JPA + `JdbcTemplate`, Flyway (`V1`–`V16`).
+- **Base de données** : PostgreSQL 17 (`morning_glory`).
+- **Internationalisation** : Français (`FR`), Arabe (`AR`, RTL complet), Anglais (`EN`).
 
 ---
 
-## 3. Démarrage local (sans Docker)
+## 2. Prérequis
 
-1. **Base de données :** Créez une base PostgreSQL `morning_glory` (utilisateur `morning_glory`, mot de passe `morning_glory_secret`).
-2. **Backend :**
-   ```bash
-   cd backend
-   mvn spring-boot:run
+- **Java JDK 17+** (testé avec Eclipse Temurin JDK 21)
+- **Maven 3.9+**
+- **Node.js 20+** (testé avec Node 24) & npm
+- **PostgreSQL 17** avec la base `morning_glory` et le rôle associé
+
+---
+
+## 3. Configuration des variables d'environnement (sécurité)
+
+**Aucun mot de passe, clé JWT ou clé API n'est codé en dur dans le dépôt.**
+
+1. Copier le modèle :
+   ```powershell
+   cd C:\Users\XPRISTO\Desktop\morning_glory
+   Copy-Item .env.example .env
    ```
-3. **Frontend :**
-   ```bash
-   cd frontend
-   npm install
-   npm start
+2. Générer une clé JWT HS256 aléatoire (48 octets / 384 bits) :
+   ```powershell
+   $bytes = New-Object byte[] 48
+   [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+   "base64:" + [Convert]::ToBase64String($bytes)
    ```
+3. Renseigner dans `.env` (ignoré par Git) :
+   - `SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/morning_glory`
+   - `SPRING_DATASOURCE_USERNAME=morning_glory`
+   - `SPRING_DATASOURCE_PASSWORD=<votre_mot_de_passe>`
+   - `APP_JWT_SECRET=<votre_cle_base64>`
+   - `APP_DEMO_MODE=false` (ou `true` uniquement en démo locale avec mots de passe `DEMO_*_PASSWORD` définis)
+   - `APP_CHAT_MODE=MOCK` (mode par défaut : base de connaissances PostgreSQL). Optionnel : `GEMINI_API_KEY` + `GEMINI_MODEL`.
 
 ---
 
-## 4. Comptes de démonstration
+## 4. Lancement en développement (Windows PowerShell)
 
-| Rôle | Email | Mot de passe | Redirection |
-| --- | --- | --- | --- |
-| **Client** | `client@morningglory.ma` | `Client123!` | `/app/dashboard` |
-| **Administrateur** | `admin@morningglory.ma` | `Admin123!` | `/admin/overview` |
+### Backend Spring Boot (`http://localhost:8080`)
+```powershell
+cd C:\Users\XPRISTO\Desktop\morning_glory\backend
+mvn spring-boot:run
+```
+Flyway valide et applique automatiquement les migrations `V1`–`V16`. Le fichier `.env` à la racine du dépôt est chargé automatiquement via `spring.config.import`.
 
-Des boutons **« Démo Client »** et **« Démo Admin »** sont également disponibles directement sur `/auth`.
+### Frontend Angular (`http://localhost:4200`)
+```powershell
+cd C:\Users\XPRISTO\Desktop\morning_glory\frontend
+npm install
+npm start
+```
+Le proxy `frontend/proxy.conf.json` redirige `/api/**` vers `http://localhost:8080`.
 
 ---
 
-## 5. Tester l'ingestion IoT depuis un ESP32 (`curl`)
+## 5. Builds de production & livraison
 
-L'endpoint `POST /api/iot/ingest` accepte la clé globale `X-Device-Key: MG-TETOUAN-IOT-KEY-2026` ou la clé propre au capteur (`mg-key-sens-001`).
+### Backend (JAR exécutable)
+```powershell
+cd C:\Users\XPRISTO\Desktop\morning_glory\backend
+mvn test package
+```
+Artefact généré : `backend/target/morning-glory-backend-1.0.0.jar`.
 
-### A. Mesure nominale ESP32
-```bash
-curl -X POST http://localhost:8080/api/iot/ingest \
-  -H "Content-Type: application/json" \
-  -H "X-Device-Key: MG-TETOUAN-IOT-KEY-2026" \
-  -d '{
-    "deviceUid": "MG-SENS-001",
-    "soilMoisturePct": 42.5,
-    "temperatureC": 23.4,
-    "airHumidityPct": 61.0,
-    "waterFlowLpm": 0.0
-  }'
+Lancement en production (profil `prod` : mode démo forcé à `false`, Swagger désactivé, simulateur IoT désactivé par défaut, pas de stacktraces exposées) :
+```powershell
+$env:SPRING_PROFILES_ACTIVE = "prod"
+# Définir SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME, SPRING_DATASOURCE_PASSWORD, APP_JWT_SECRET, APP_CORS_ALLOWED_ORIGINS
+java -jar target\morning-glory-backend-1.0.0.jar
 ```
 
-### B. Déclencher un scénario Sol Sec (Alerte `DRY_SOIL` + Arrosage Auto 60s)
-```bash
-curl -X POST http://localhost:8080/api/iot/ingest \
-  -H "Content-Type: application/json" \
-  -H "X-Device-Key: MG-TETOUAN-IOT-KEY-2026" \
-  -d '{
-    "deviceUid": "MG-SENS-001",
-    "soilMoisturePct": 18.0,
-    "temperatureC": 29.1,
-    "airHumidityPct": 43.0,
-    "waterFlowLpm": 0.0
-  }'
+### Frontend (PWA optimisée)
+```powershell
+cd C:\Users\XPRISTO\Desktop\morning_glory\frontend
+npm run build
+```
+Artefact généré : `frontend/dist/morning-glory-frontend/browser/` (inclut `sw.js`, `offline.html`, `assets/manifest.webmanifest`, `assets/icons/`, `assets/plants/`, `assets/equipment/`).
+
+---
+
+## 6. Installation PWA (PC et smartphone)
+
+- **En local** : accessible sur `http://localhost:4200` (contexte sécurisé accepté par les navigateurs pour les Service Workers).
+- **En production publique** : un **hébergement HTTPS est obligatoire** pour l'activation du Service Worker, du mode hors ligne (`offline.html`) et de l'invite d'installation (`beforeinstallprompt`).
+- **Nginx fourni** : [frontend/nginx.conf](frontend/nginx.conf) configure `Cache-Control: no-cache` sur `/sw.js`, le type MIME `application/manifest+json` sur `/assets/manifest.webmanifest` et la réécriture SPA (`try_files`).
+- **Comportement hors ligne** : `/api/**` retourne HTTP `503` (JSON `{ offline: true }`) ; aucune fausse donnée n'est mise en cache ni affichée.
+
+---
+
+## 7. Sauvegarde et restauration PostgreSQL
+
+### Sauvegarde (`pg_dump`)
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\pg_dump.exe" -h localhost -U morning_glory -d morning_glory -F p -f "backup_morning_glory.sql"
 ```
 
-### C. Déclencher une Fuite d'Eau Critique (`WATER_LEAK`)
-```bash
-curl -X POST http://localhost:8080/api/iot/ingest \
-  -H "Content-Type: application/json" \
-  -H "X-Device-Key: MG-TETOUAN-IOT-KEY-2026" \
-  -d '{
-    "deviceUid": "MG-FLOW-002",
-    "soilMoisturePct": 44.0,
-    "temperatureC": 22.8,
-    "airHumidityPct": 60.0,
-    "waterFlowLpm": 16.8
-  }'
+### Restauration (sur base vide)
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -h localhost -U morning_glory -d morning_glory -f "backup_morning_glory.sql"
 ```
 
 ---
 
-## 6. Scénario de démonstration complet
+## 8. Documentation détaillée
 
-1. **Vitrine & i18n (`/`):** Parcourez la Landing Page, filtrez le catalogue marocain et cliquez sur `FR | AR` pour vérifier la bascule instantanée **LTR / RTL**.
-2. **Authentification dynamique (`/auth`):** Testez la bascule Connexion / Inscription, puis cliquez sur **Démo Client**.
-3. **Dashboard temps réel (`/app/dashboard`):**
-   - Observez les jauges des 2 zones du jardin **Villa Liseron - Tétouan**.
-   - Cliquez sur **Simuler sol sec** : une alerte `DRY_SOIL` apparaît, l'arrosage automatique de 60s se déclenche et l'humidité remonte.
-   - Cliquez sur **Simuler fuite d'eau** : une alerte `CRITICAL` `WATER_LEAK` apparaît, puis résolvez-la.
-4. **Caméras & Diagnostic IA (`/app/devices`):** Lancez **Tester détection Oïdium** ou importez une photo de feuille pour obtenir un diagnostic et une recommandation de traitement.
-5. **Assistant IA (`/app/assistant` ou widget flottant):** Demandez *« Dois-je arroser aujourd'hui ? »* — le bot lit l'humidité réelle de vos zones en base. Demandez *« Feuilles jaunes sur mes rosiers »* pour voir apparaître le bouton **« Faire intervenir un jardinier »**.
-6. **Jardiniers & Rapports d'Eau (`/app/water-reports`, `/app/gardeners`):** Consultez les économies en litres et MAD, exportez le CSV, puis réservez une intervention terrain.
-7. **Console Admin (`/admin/overview`):** Déconnectez-vous et cliquez sur **Démo Admin** pour piloter les KPIs globaux, assigner un jardinier à la demande créée, gérer le catalogue plantes et provisionner de nouveaux capteurs ESP32.
-
----
-
-## Base de données complète (V4–V12)
-
-Régions et villes du Maroc, 73 plantes, 28 maladies et ravageurs, recommandations par ville, arrosage personnalisé, historique de diagnostics, favoris, chatbot et projets de jardin : voir **[docs/DATABASE.md](docs/DATABASE.md)** (installation, schéma, tests, provenance des données) et **[docs/AI_SCANNER.md](docs/AI_SCANNER.md)** (scanner IA). Tests : `scripts/test_db.sh`.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Architecture Angular / Spring Boot / PostgreSQL / PWA / Sécurité
+- [docs/DATABASE.md](docs/DATABASE.md) — Schéma PostgreSQL complet et migrations `V1`–`V16`
+- [docs/STATUS.md](docs/STATUS.md) — État honnête de chaque fonctionnalité (opérationnelle / simulée / non disponible)
+- [docs/SOURCES_DONNEES.md](docs/SOURCES_DONNEES.md) — Sources officielles, données `TO_VERIFY` et provenance
+- [docs/SOURCES_IMAGES.md](docs/SOURCES_IMAGES.md) — Crédits et licences des 192 photos plantes et 12 visuels équipements
+- [docs/TESTS.md](docs/TESTS.md) — Tests réels exécutés, résultats et vérifications manuelles restantes
+- [docs/AI_SCANNER.md](docs/AI_SCANNER.md) — Procédure de raccordement d'un futur modèle IA de vision

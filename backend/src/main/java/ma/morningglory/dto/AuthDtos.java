@@ -14,13 +14,26 @@ public class AuthDtos {
             @NotBlank @Size(min = 6, message = "Mot de passe d'au moins 6 caractères") String password,
             String phone,
             String city,
-            LanguagePref languagePref
+            LanguagePref languagePref,
+            String accountType,
+            String companyName,
+            String activityType,
+            Long regionId,
+            Long cityId,
+            String website,
+            String companyDescription
     ) {}
 
     public record LoginRequest(
             @NotBlank @Email String email,
             @NotBlank String password
     ) {}
+
+    public record DemoLoginRequest(
+            @NotBlank(message = "Le rôle de démonstration est requis") String role
+    ) {}
+
+    public record AuthConfigResponse(boolean demoMode) {}
 
     public record AuthResponse(
             String token,

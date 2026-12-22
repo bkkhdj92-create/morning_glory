@@ -19,7 +19,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/client")
-@PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+@PreAuthorize("hasAnyRole('USER', 'PRO', 'ADMIN')")
 public class ClientController {
 
     private final ClientGardenService clientGardenService;

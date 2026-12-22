@@ -13,6 +13,7 @@ import {
   ChatMessageDto,
   ChatReplyResponse,
   CityDto,
+  CreateServiceRequestDto,
   DashboardResponse,
   DeviceDto,
   DiagnosisHistoryDto,
@@ -23,6 +24,17 @@ import {
   GardenerRequestDto,
   IrrigationLogDto,
   PlantDto,
+  PlantExtrasDto,
+  PlantV2SummaryDto,
+  ProProfileDto,
+  RegionDetailDto,
+  RegionSummaryDto,
+  SaveServiceRequest,
+  ServiceDto,
+  ServiceRequestDto,
+  SoilDto,
+  UpdateAdminServiceRequestDto,
+  UpdateProProfileRequest,
   WaterReportResponse,
   ZoneTelemetryDto
 } from '../models/api.models';
@@ -276,5 +288,113 @@ export class ApiService {
 
   deleteAdminDisease(id: number): Observable<void> {
     return this.http.delete<void>(`/api/admin/diseases/${id}`);
+  }
+
+  // === Iteration 2 Endpoints ===
+
+  // Services (public)
+  getServices(audience?: 'B2C' | 'B2B' | 'BOTH'): Observable<ServiceDto[]> {
+    const params = audience ? new HttpParams().set('audience', audience) : undefined;
+    return this.http.get<ServiceDto[]>('/api/services', { params });
+  }
+
+  // Pro profile (ROLE_PRO)
+  getProProfile(): Observable<ProProfileDto> {
+    return this.http.get<ProProfileDto>('/api/pro/profile');
+  }
+
+  updateProProfile(payload: UpdateProProfileRequest): Observable<ProProfileDto> {
+    return this.http.put<ProProfileDto>('/api/pro/profile', payload);
+  }
+
+  // Service requests (authenticated)
+  createServiceRequest(payload: CreateServiceRequestDto): Observable<ServiceRequestDto> {
+    return this.http.post<ServiceRequestDto>('/api/requests', payload);
+  }
+
+  getMyServiceRequests(): Observable<ServiceRequestDto[]> {
+    return this.http.get<ServiceRequestDto[]>('/api/requests');
+  }
+
+  getServiceRequest(id: number): Observable<ServiceRequestDto> {
+    return this.http.get<ServiceRequestDto>(`/api/requests/${id}`);
+  }
+
+  cancelServiceRequest(id: number): Observable<ServiceRequestDto> {
+    return this.http.patch<ServiceRequestDto>(`/api/requests/${id}/cancel`, {});
+  }
+
+  // Admin service requests & services
+  getAdminServiceRequests(filters?: {
+    status?: string;
+    region?: string;
+    customerType?: string;
+  }): Observable<ServiceRequestDto[]> {
+    let params = new HttpParams();
+    if (filters?.status) params = params.set('status', filters.status);
+    if (filters?.region) params = params.set('region', filters.region);
+    if (filters?.customerType) params = params.set('customerType', filters.customerType);
+    return this.http.get<ServiceRequestDto[]>('/api/admin/service-requests', { params });
+  }
+
+  updateAdminServiceRequest(id: number, payload: UpdateAdminServiceRequestDto): Observable<ServiceRequestDto> {
+    return this.http.patch<ServiceRequestDto>(`/api/admin/service-requests/${id}`, payload);
+  }
+
+  getAdminServices(): Observable<ServiceDto[]> {
+    return this.http.get<ServiceDto[]>('/api/admin/services');
+  }
+
+  createAdminService(payload: SaveServiceRequest): Observable<ServiceDto> {
+    return this.http.post<ServiceDto>('/api/admin/services', payload);
+  }
+
+  updateAdminService(id: number, payload: SaveServiceRequest): Observable<ServiceDto> {
+    return this.http.put<ServiceDto>(`/api/admin/services/${id}`, payload);
+  }
+
+  // Botanical V2 (public)
+  getBotanicalPlantsV2(filters?: {
+    q?: string;
+    category?: string;
+    region?: string;
+    soil?: string;
+    water?: string;
+    sun?: string;
+    benefit?: string;
+    allergySafe?: boolean;
+    kidsSafe?: boolean;
+    petsSafe?: boolean;
+    lang?: string;
+  }): Observable<PlantV2SummaryDto[]> {
+    let params = new HttpParams();
+    if (filters?.q) params = params.set('q', filters.q);
+    if (filters?.category) params = params.set('category', filters.category);
+    if (filters?.region) params = params.set('region', filters.region);
+    if (filters?.soil) params = params.set('soil', filters.soil);
+    if (filters?.water) params = params.set('water', filters.water);
+    if (filters?.sun) params = params.set('sun', filters.sun);
+    if (filters?.benefit) params = params.set('benefit', filters.benefit);
+    if (filters?.allergySafe !== undefined) params = params.set('allergySafe', String(filters.allergySafe));
+    if (filters?.kidsSafe !== undefined) params = params.set('kidsSafe', String(filters.kidsSafe));
+    if (filters?.petsSafe !== undefined) params = params.set('petsSafe', String(filters.petsSafe));
+    if (filters?.lang) params = params.set('lang', filters.lang);
+    return this.http.get<PlantV2SummaryDto[]>('/api/botanical/v2/plants', { params });
+  }
+
+  getBotanicalPlantExtras(id: number): Observable<PlantExtrasDto> {
+    return this.http.get<PlantExtrasDto>(`/api/botanical/v2/plants/${id}/extras`);
+  }
+
+  getRegions(): Observable<RegionSummaryDto[]> {
+    return this.http.get<RegionSummaryDto[]>('/api/botanical/regions');
+  }
+
+  getRegionDetail(code: string): Observable<RegionDetailDto> {
+    return this.http.get<RegionDetailDto>(`/api/botanical/regions/${encodeURIComponent(code)}`);
+  }
+
+  getBotanicalSoils(): Observable<SoilDto[]> {
+    return this.http.get<SoilDto[]>('/api/botanical/soils');
   }
 }
