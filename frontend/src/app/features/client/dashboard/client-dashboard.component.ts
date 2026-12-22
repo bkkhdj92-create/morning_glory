@@ -1,330 +1,220 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ApiService } from '../../../core/services/api.service';
-import { DashboardResponse, GardenDto, ZoneTelemetryDto } from '../../../core/models/api.models';
+import { AuthService } from '../../../core/services/auth.service';
+import { DashboardResponse, GardenDto } from '../../../core/models/api.models';
 import { TranslatePipe } from '../../../core/pipes/translate.pipe';
-import { ChartCardComponent } from '../../../shared/components/chart-card/chart-card.component';
 
 @Component({
   selector: 'app-client-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ChartCardComponent],
+  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe],
   template: `
-    <div class="space-y-4 sm:space-y-6">
-      <!-- Top Bar: Garden Selector & Creation -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <label class="font-data text-[11px] font-semibold uppercase tracking-wider text-[#7371AD] shrink-0">
-            {{ 'CLIENT.SELECT_GARDEN' | translate }}
-          </label>
-          <select [ngModel]="selectedGardenId()" (ngModelChange)="onSelectGarden($event)"
-                  class="flex-1 sm:flex-none min-h-[44px] bg-white border border-[#3B3689]/20 rounded-xl px-3.5 py-2 font-sans font-semibold text-sm text-[#3B3689] focus:outline-none">
-            @for (g of gardens(); track g.id) {
-              <option [ngValue]="g.id">{{ g.name }} ({{ g.city }})</option>
-            }
-          </select>
+    <div class="space-y-6 fade-in-up">
+      <!-- Greeting header faithful to mockup -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 class="font-display text-3xl sm:text-4xl font-bold text-[#292044]">
+            {{ 'CLIENT.WELCOME' | translate }}, {{ firstName() }} ! 👋
+          </h1>
+          <p class="text-[#6E6288] mt-1">{{ 'CLIENT.WELCOME_SUB' | translate }}</p>
         </div>
 
-        <div class="grid grid-cols-2 sm:flex gap-2">
-          <button (click)="showNewGarden.set(!showNewGarden())" class="mg-btn-secondary text-xs">
-            + {{ 'CLIENT.NEW_GARDEN' | translate }}
-          </button>
-          @if (selectedGardenId()) {
-            <button (click)="showNewZone.set(!showNewZone())" class="mg-btn-primary text-xs">
-              + {{ 'CLIENT.NEW_ZONE' | translate }}
-            </button>
-          }
+        @if (gardens().length > 0) {
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-[#6E6288]">{{ 'CLIENT.SELECT_GARDEN' | translate }}</span>
+            <select [ngModel]="selectedGardenId()" (ngModelChange)="onSelectGarden($event)"
+                    class="mg-input w-auto py-2 px-4 min-h-[42px] text-sm font-semibold text-[#59358F]">
+              @for (g of gardens(); track g.id) {
+                <option [ngValue]="g.id">{{ g.name }} ({{ g.city }})</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      <!-- Loading state -->
+      @if (loading()) {
+        <div class="mg-card p-10 text-center text-[#6E6288]">Chargement de votre espace jardin...</div>
+      }
+
+      <!-- Empty state when user has no garden -->
+      @if (!loading() && gardens().length === 0) {
+        <div class="mg-card p-8 sm:p-12 text-center space-y-4">
+          <img src="/assets/images/morning-glory-logo.svg" alt="MG" class="w-20 h-20 mx-auto">
+          <h2 class="font-display text-2xl font-bold text-[#292044]">Créez votre premier jardin connecté</h2>
+          <p class="text-sm text-[#6E6288] max-w-md mx-auto">
+            Ajoutez votre jardin pour suivre vos zones, vos plantes et planifier votre conception 3D.
+          </p>
+          <a routerLink="/b2c/my-garden" class="mg-btn-primary">🌿 Aller à Mon Jardin</a>
+        </div>
+      }
+
+      <!-- Hero Garden Card matching mockup top-right -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <a routerLink="/b2c/my-garden"
+           class="lg:col-span-7 relative rounded-[2rem] overflow-hidden shadow-[0_18px_45px_-16px_rgba(89,53,143,0.28)] border-2 border-white group min-h-[240px] sm:min-h-[290px] flex flex-col justify-end">
+          <img src="/assets/images/hero-garden.jpg" alt="Mon Jardin"
+               class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+          <div class="absolute inset-0 bg-gradient-to-t from-[#292044]/80 via-[#292044]/25 to-transparent"></div>
+          <div class="relative z-10 p-6 flex items-end justify-between gap-4 text-white">
+            <div>
+              @if (dashboard(); as d) {
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4B8B59] text-white text-xs font-semibold mb-2">
+                  ● {{ d.zones.length }} zone(s) · {{ d.garden.surfaceM2 }} m²
+                </span>
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">{{ d.garden.name }}</h2>
+                <p class="text-sm text-[#E9DDF7]">📍 {{ d.garden.city }} · {{ d.gardenPlants.length }} plante(s)</p>
+              } @else {
+                <h2 class="font-display text-2xl sm:text-3xl font-bold">Mon Jardin</h2>
+                <p class="text-sm text-[#E9DDF7]">Gérez vos espaces, zones et plantes</p>
+              }
+            </div>
+            <span class="w-11 h-11 rounded-full bg-white/20 backdrop-blur flex items-center justify-center text-xl group-hover:bg-white group-hover:text-[#59358F] transition">
+              →
+            </span>
+          </div>
+        </a>
+
+        <!-- 4 Iconic Shortcut Cards faithful to mockup -->
+        <div class="lg:col-span-5 grid grid-cols-2 gap-4">
+          <a routerLink="/b2c/design-3d" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#F3EDFC]/70">
+            <div class="w-12 h-12 rounded-2xl bg-[#E9DDF7] text-[#59358F] flex items-center justify-center text-2xl">🏡</div>
+            <p class="font-semibold text-sm text-[#292044]">Design 3D</p>
+            <p class="text-[11px] text-[#6E6288]">Conception interactive</p>
+          </a>
+
+          <a routerLink="/b2c/devices" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#EAF5EC]/60">
+            <div class="w-12 h-12 rounded-2xl bg-[#EAF5EC] text-[#4B8B59] flex items-center justify-center text-2xl">💧</div>
+            <p class="font-semibold text-sm text-[#292044]">Arrosage Automatique</p>
+            <p class="text-[11px] text-[#6E6288]">Manuel & règles auto</p>
+          </a>
+
+          <a routerLink="/b2c/analysis" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#F3EDFC]/70">
+            <div class="w-12 h-12 rounded-2xl bg-[#E9DDF7] text-[#59358F] flex items-center justify-center text-2xl">🔬</div>
+            <p class="font-semibold text-sm text-[#292044]">Analyse des Plantes</p>
+            <p class="text-[11px] text-[#6E6288]">Diagnostic & 28 maladies</p>
+          </a>
+
+          <a routerLink="/b2c/devices" class="mg-card-hover p-5 flex flex-col items-center justify-center text-center gap-2.5 bg-gradient-to-br from-white to-[#EAF5EC]/60">
+            <div class="w-12 h-12 rounded-2xl bg-[#EAF5EC] text-[#4B8B59] flex items-center justify-center text-2xl">📊</div>
+            <p class="font-semibold text-sm text-[#292044]">Capteurs & Suivi</p>
+            <p class="text-[11px] text-[#6E6288]">Humidité, temp., alertes</p>
+          </a>
         </div>
       </div>
 
-      <!-- Create Garden Panel -->
-      @if (showNewGarden()) {
-        <form (ngSubmit)="createGarden()" class="mg-card p-4 sm:p-5 grid sm:grid-cols-4 gap-3 items-end">
-          <div>
-            <label class="block text-xs font-data text-slate-600 mb-1">Nom du jardin</label>
-            <input [(ngModel)]="newGardenName" name="newGardenName" required placeholder="Ex: Riad Martil"
-                   class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-data text-slate-600 mb-1">Ville</label>
-            <input [(ngModel)]="newGardenCity" name="newGardenCity" required
-                   class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-data text-slate-600 mb-1">Surface (m²)</label>
-            <input [(ngModel)]="newGardenSurface" name="newGardenSurface" type="number" required min="5"
-                   class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-          <button type="submit" class="mg-btn-primary text-sm w-full">Enregistrer</button>
-        </form>
-      }
-
-      <!-- Create Zone Panel -->
-      @if (showNewZone()) {
-        <form (ngSubmit)="createZone()" class="mg-card p-4 sm:p-5 grid sm:grid-cols-4 gap-3 items-end">
-          <div>
-            <label class="block text-xs font-data text-slate-600 mb-1">Nom de la zone</label>
-            <input [(ngModel)]="newZoneName" name="newZoneName" required placeholder="Ex: Zone 3 - Agrumes"
-                   class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-data text-slate-600 mb-1">Type de sol</label>
-            <input [(ngModel)]="newZoneSoil" name="newZoneSoil" required
-                   class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-          <div>
-            <label class="block text-xs font-data text-slate-600 mb-1">Seuil humidité (%)</label>
-            <input [(ngModel)]="newZoneThreshold" name="newZoneThreshold" type="number" min="10" max="80"
-                   class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 text-sm">
-          </div>
-          <button type="submit" class="mg-btn-primary text-sm w-full">Créer zone</button>
-        </form>
-      }
-
-      @if (toastMessage()) {
-        <div class="p-3.5 rounded-xl bg-[#9AA781]/20 border border-[#9AA781] text-[#231f58] font-data text-xs sm:text-sm flex justify-between items-center gap-2">
-          <span>✅ {{ toastMessage() }}</span>
-          <button (click)="toastMessage.set('')" class="text-xs font-bold px-2 py-1">✕</button>
-        </div>
-      }
-
+      <!-- KPI Summary Strip -->
       @if (dashboard(); as d) {
-        <!-- Compact 2x2 KPI Strip on Mobile -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          <div class="mg-card p-3.5 sm:p-5">
-            <p class="font-data text-[11px] sm:text-xs text-slate-500">Zones actives</p>
-            <p class="font-data text-2xl sm:text-3xl font-bold text-[#3B3689] mt-1">{{ d.zones.length }}</p>
-            <p class="text-[11px] text-[#9AA781] font-data mt-0.5 truncate">{{ d.garden.surfaceM2 }} m² · {{ d.garden.city }}</p>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="mg-card p-5">
+            <p class="text-xs font-semibold text-[#6E6288]">{{ 'CLIENT.SOIL_MOISTURE' | translate }} moy.</p>
+            <p class="font-display text-3xl font-bold text-[#59358F] mt-1">{{ avgMoisture() }}%</p>
+            <p class="text-xs text-[#4B8B59] mt-1 font-medium">● Données simulées IoT</p>
           </div>
-          <div class="mg-card p-3.5 sm:p-5">
-            <p class="font-data text-[11px] sm:text-xs text-slate-500">{{ 'CLIENT.WATER_7D' | translate }}</p>
-            <p class="font-data text-2xl sm:text-3xl font-bold text-[#3B3689] mt-1">{{ d.totalWater7dLiters }} L</p>
-            <p class="text-[11px] text-[#7371AD] font-data mt-0.5">Goutte-à-goutte IA</p>
+          <div class="mg-card p-5">
+            <p class="text-xs font-semibold text-[#6E6288]">{{ 'CLIENT.TEMPERATURE' | translate }} moy.</p>
+            <p class="font-display text-3xl font-bold text-[#292044] mt-1">{{ avgTemp() }}°C</p>
+            <p class="text-xs text-[#6E6288] mt-1">{{ d.garden.city }}</p>
           </div>
-          <div class="mg-card p-3.5 sm:p-5">
-            <p class="font-data text-[11px] sm:text-xs text-slate-500">{{ 'CLIENT.SAVINGS_EST' | translate }}</p>
-            <p class="font-data text-2xl sm:text-3xl font-bold text-[#9AA781] mt-1">-{{ d.waterSavingsPercent }}%</p>
-            <p class="text-[11px] text-slate-500 font-data mt-0.5">≈ {{ d.estimatedSavingsMad }} MAD</p>
+          <div class="mg-card p-5">
+            <p class="text-xs font-semibold text-[#6E6288]">{{ 'CLIENT.WATER_7D' | translate }}</p>
+            <p class="font-display text-3xl font-bold text-[#4B8B59] mt-1">{{ d.totalWater7dLiters }} L</p>
+            <p class="text-xs text-[#6E6288] mt-1">Économie est. {{ d.estimatedSavingsMad }} MAD</p>
           </div>
-          <div class="mg-card p-3.5 sm:p-5">
-            <p class="font-data text-[11px] sm:text-xs text-slate-500">{{ 'CLIENT.ACTIVE_ALERTS' | translate }}</p>
-            <p class="font-data text-2xl sm:text-3xl font-bold mt-1" [class]="d.activeAlerts.length > 0 ? 'text-red-600' : 'text-[#9AA781]'">
+          <div class="mg-card p-5">
+            <p class="text-xs font-semibold text-[#6E6288]">{{ 'CLIENT.ACTIVE_ALERTS' | translate }}</p>
+            <p class="font-display text-3xl font-bold mt-1" [class]="d.activeAlerts.length > 0 ? 'text-red-600' : 'text-[#4B8B59]'">
               {{ d.activeAlerts.length }}
             </p>
-            <p class="text-[11px] text-slate-500 font-data mt-0.5">Temps réel</p>
+            <p class="text-xs text-[#6E6288] mt-1">Surveillance temps réel</p>
           </div>
         </div>
 
-        <!-- Alerts Banner -->
-        <div class="mg-card p-4 sm:p-5">
-          <h3 class="font-display text-base sm:text-lg text-[#3B3689] mb-2.5">{{ 'CLIENT.ACTIVE_ALERTS' | translate }}</h3>
-          @if (d.activeAlerts.length === 0) {
-            <p class="text-xs sm:text-sm text-[#9AA781] font-data font-medium">✓ {{ 'CLIENT.NO_ALERTS' | translate }}</p>
-          } @else {
-            <div class="space-y-2.5">
-              @for (alert of d.activeAlerts; track alert.id) {
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl border"
-                     [class]="alert.severity === 'CRITICAL' ? 'bg-red-50 border-red-200' : 'bg-[#E7C34A]/15 border-[#E7C34A]'">
-                  <div>
-                    <span class="inline-block font-data text-[10px] font-bold px-2 py-0.5 rounded-full me-2 mb-1 sm:mb-0"
-                          [class]="alert.severity === 'CRITICAL' ? 'bg-red-600 text-white' : 'bg-[#E7C34A] text-[#231f58]'">
-                      {{ alert.alertType }} · {{ alert.severity }}
-                    </span>
-                    <span class="text-xs sm:text-sm font-data text-slate-800 block sm:inline">{{ alert.message }}</span>
-                  </div>
-                  <button (click)="resolveAlert(alert.id)" class="mg-btn-sage text-xs w-full sm:w-auto">
-                    {{ 'CLIENT.RESOLVE' | translate }}
-                  </button>
-                </div>
-              }
+        <!-- Notifications & Alerts + Quick Actions -->
+        <div class="grid lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 mg-card p-6 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-xl font-bold text-[#292044]">🔔 {{ 'CLIENT.ACTIVE_ALERTS' | translate }}</h3>
+              <a routerLink="/b2c/devices" class="text-xs font-semibold text-[#59358F] hover:underline">Voir capteurs →</a>
             </div>
-          }
-        </div>
-
-        <!-- Mobile-First Zone Telemetry Cards -->
-        <div class="grid lg:grid-cols-2 gap-4 sm:gap-6">
-          @for (zone of d.zones; track zone.id) {
-            <div class="mg-card p-4 sm:p-6 space-y-4">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h3 class="font-display text-lg sm:text-xl text-[#3B3689]">{{ zone.name }}</h3>
-                  <p class="font-data text-xs text-slate-500">{{ zone.soilType }} · {{ 'CLIENT.THRESHOLD' | translate }}: {{ zone.moistureThreshold }}%</p>
-                </div>
-                <label class="flex items-center gap-2 cursor-pointer font-data text-xs font-medium text-[#3B3689] bg-[#F3F0F8] px-2.5 py-1.5 rounded-full shrink-0">
-                  <input type="checkbox" [checked]="zone.autoIrrigationEnabled" (change)="toggleAutoIrrigation(zone)"
-                         class="w-4 h-4 accent-[#3B3689]">
-                  <span>Auto IA</span>
-                </label>
+            @if (d.activeAlerts.length === 0) {
+              <div class="p-4 rounded-2xl bg-[#EAF5EC] text-[#2F6A3C] text-sm font-medium flex items-center gap-2">
+                <span>✓</span>
+                <span>{{ 'CLIENT.NO_ALERTS' | translate }}</span>
               </div>
-
-              <!-- Circular Moisture Gauge + 3 Mini Metric Pills -->
-              <div class="flex flex-col sm:grid sm:grid-cols-4 gap-3 items-center">
-                <div class="flex flex-col items-center">
-                  <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
-                    <circle cx="50" cy="50" r="40" stroke="#F3F0F8" stroke-width="10" fill="none" />
-                    <circle cx="50" cy="50" r="40"
-                            [attr.stroke]="zone.latestSoilMoisturePct < zone.moistureThreshold ? '#E7C34A' : '#3B3689'"
-                            stroke-width="10" stroke-linecap="round" fill="none"
-                            [attr.stroke-dasharray]="251.2"
-                            [attr.stroke-dashoffset]="251.2 - (251.2 * Math.min(100, zone.latestSoilMoisturePct || 0)) / 100" />
-                  </svg>
-                  <p class="font-data text-lg font-bold text-[#3B3689] -mt-14 mb-8">{{ zone.latestSoilMoisturePct }}%</p>
-                  <p class="font-data text-[11px] text-slate-500">{{ 'CLIENT.SOIL_MOISTURE' | translate }}</p>
-                </div>
-
-                <div class="w-full grid grid-cols-3 sm:contents gap-2">
-                  <div class="bg-[#F3F0F8] rounded-xl p-2.5 sm:p-3 text-center">
-                    <p class="font-data text-[10px] sm:text-[11px] text-slate-500">{{ 'CLIENT.TEMPERATURE' | translate }}</p>
-                    <p class="font-data text-base sm:text-xl font-bold text-[#3B3689] mt-0.5">{{ zone.latestTemperatureC }}°C</p>
+            } @else {
+              <div class="space-y-3">
+                @for (alert of d.activeAlerts; track alert.id) {
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-2xl border"
+                       [class]="alert.severity === 'CRITICAL' ? 'bg-red-50 border-red-200' : 'bg-[#FBF2D6]/60 border-[#D9B24C]/40'">
+                    <div>
+                      <span class="mg-pill text-[10px] mb-1"
+                            [class]="alert.severity === 'CRITICAL' ? 'bg-red-600 text-white' : 'bg-[#D9B24C] text-[#292044]'">
+                        {{ alert.alertType }} · {{ alert.severity }}
+                      </span>
+                      <p class="text-sm font-medium text-[#292044]">{{ alert.message }}</p>
+                    </div>
+                    <button (click)="resolveAlert(alert.id)" class="mg-btn-sage text-xs shrink-0">
+                      {{ 'CLIENT.RESOLVE' | translate }}
+                    </button>
                   </div>
-                  <div class="bg-[#F3F0F8] rounded-xl p-2.5 sm:p-3 text-center">
-                    <p class="font-data text-[10px] sm:text-[11px] text-slate-500">{{ 'CLIENT.AIR_HUMIDITY' | translate }}</p>
-                    <p class="font-data text-base sm:text-xl font-bold text-[#7371AD] mt-0.5">{{ zone.latestAirHumidityPct }}%</p>
-                  </div>
-                  <div class="bg-[#F3F0F8] rounded-xl p-2.5 sm:p-3 text-center">
-                    <p class="font-data text-[10px] sm:text-[11px] text-slate-500">{{ 'CLIENT.WATER_FLOW' | translate }}</p>
-                    <p class="font-data text-base sm:text-xl font-bold text-[#9AA781] mt-0.5">{{ zone.latestWaterFlowLpm }} L/m</p>
-                  </div>
-                </div>
+                }
               </div>
+            }
+          </div>
 
-              <!-- Thumb-Friendly Duration Pills + Irrigate Button -->
-              <div class="space-y-2.5 pt-2 border-t border-slate-100">
-                <div class="flex items-center gap-2">
-                  <div class="flex bg-[#F3F0F8] p-1 rounded-xl shrink-0">
-                    @for (sec of [30, 60, 120]; track sec) {
-                      <button type="button" (click)="irrigationDurations[zone.id] = sec"
-                              [class]="(irrigationDurations[zone.id] || 60) === sec
-                                ? 'px-2.5 py-1.5 rounded-lg bg-[#3B3689] text-white font-data text-xs font-semibold'
-                                : 'px-2.5 py-1.5 rounded-lg text-[#3B3689] font-data text-xs'">
-                        {{ sec }}s
-                      </button>
-                    }
-                  </div>
-                  <button (click)="irrigate(zone.id)" class="mg-btn-primary flex-1 text-xs sm:text-sm">
-                    💧 {{ 'CLIENT.IRRIGATE_NOW' | translate }}
-                  </button>
-                </div>
-
-                <!-- Discreet Demo Simulator Bar -->
-                <div class="grid grid-cols-2 gap-2">
-                  <button (click)="simulate(zone.id, 'DRY_SOIL')"
-                          class="min-h-[40px] text-xs font-data px-3 py-1.5 rounded-xl bg-[#E7C34A]/25 active:bg-[#E7C34A]/50 text-[#231f58] font-medium">
-                    🌵 {{ 'CLIENT.SIM_DRY' | translate }}
-                  </button>
-                  <button (click)="simulate(zone.id, 'WATER_LEAK')"
-                          class="min-h-[40px] text-xs font-data px-3 py-1.5 rounded-xl bg-red-100 active:bg-red-200 text-red-700 font-medium">
-                    🚨 {{ 'CLIENT.SIM_LEAK' | translate }}
-                  </button>
-                </div>
-              </div>
-            </div>
-          }
-        </div>
-
-        <!-- Charts -->
-        <div class="grid lg:grid-cols-2 gap-4 sm:gap-6">
-          <app-chart-card
-            [title]="'CLIENT.CHART_24H' | translate"
-            chartType="line"
-            [labels]="historyLabels()"
-            [datasets]="historyDatasets()">
-          </app-chart-card>
-
-          <app-chart-card
-            [title]="'CLIENT.CHART_7D' | translate"
-            chartType="bar"
-            [labels]="waterLabels()"
-            [datasets]="waterDatasets()">
-          </app-chart-card>
+          <div class="mg-card p-6 space-y-3 bg-gradient-to-br from-white to-[#F3EDFC]">
+            <h3 class="font-display text-xl font-bold text-[#292044]">Raccourcis utiles</h3>
+            <a routerLink="/b2c/catalog" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+              <span class="text-sm font-semibold">🌺 Catalogue (194 plantes)</span>
+              <span class="text-[#59358F]">→</span>
+            </a>
+            <a routerLink="/b2c/assistant" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+              <span class="text-sm font-semibold">💬 Assistant Morning Glory</span>
+              <span class="text-[#59358F]">→</span>
+            </a>
+            <a routerLink="/b2c/services" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+              <span class="text-sm font-semibold">🛠️ Demander un service</span>
+              <span class="text-[#59358F]">→</span>
+            </a>
+            <a routerLink="/b2c/notifications" class="flex items-center justify-between p-3.5 rounded-2xl bg-white border border-[#59358F]/10 hover:border-[#59358F]/30 transition">
+              <span class="text-sm font-semibold">🔔 Notifications & suivis</span>
+              <span class="text-[#59358F]">→</span>
+            </a>
+          </div>
         </div>
       }
     </div>
   `
 })
-export class ClientDashboardComponent implements OnInit, OnDestroy {
+export class ClientDashboardComponent implements OnInit {
   private readonly api = inject(ApiService);
-  readonly Math = Math;
+  private readonly auth = inject(AuthService);
 
   readonly gardens = signal<GardenDto[]>([]);
   readonly selectedGardenId = signal<number | null>(null);
   readonly dashboard = signal<DashboardResponse | null>(null);
-  readonly toastMessage = signal('');
-
-  readonly showNewGarden = signal(false);
-  readonly showNewZone = signal(false);
-
-  newGardenName = '';
-  newGardenCity = 'Tétouan';
-  newGardenSurface = 180;
-
-  newZoneName = '';
-  newZoneSoil = 'Argilo-calcaire';
-  newZoneThreshold = 30;
-
-  irrigationDurations: Record<number, number> = {};
-  private refreshHandle?: ReturnType<typeof setInterval>;
-
-  readonly historyLabels = computed(() => {
-    const pts = this.dashboard()?.history24h ?? [];
-    return pts.slice(-16).map((p) => {
-      const dt = new Date(p.recordedAt);
-      return dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    });
-  });
-
-  readonly historyDatasets = computed(() => {
-    const pts = (this.dashboard()?.history24h ?? []).slice(-16);
-    return [
-      {
-        label: 'Humidité sol (%)',
-        data: pts.map((p) => p.soilMoisturePct),
-        borderColor: '#3B3689',
-        backgroundColor: 'rgba(59, 54, 137, 0.14)',
-        fill: true,
-        tension: 0.35
-      },
-      {
-        label: 'Température (°C)',
-        data: pts.map((p) => p.temperatureC),
-        borderColor: '#E7C34A',
-        backgroundColor: 'rgba(231, 195, 74, 0.15)',
-        tension: 0.35
-      }
-    ];
-  });
-
-  readonly waterLabels = computed(() => (this.dashboard()?.water7d ?? []).map((w) => `${w.day} (${w.zoneName.split(' ')[0]})`));
-  readonly waterDatasets = computed(() => [
-    {
-      label: 'Litres consommés',
-      data: (this.dashboard()?.water7d ?? []).map((w) => w.liters),
-      backgroundColor: '#9AA781',
-      borderRadius: 8
-    }
-  ]);
+  readonly loading = signal(true);
 
   ngOnInit(): void {
-    this.loadGardens();
-    this.refreshHandle = setInterval(() => {
-      const id = this.selectedGardenId();
-      if (id) this.loadDashboard(id);
-    }, 15000);
-  }
-
-  ngOnDestroy(): void {
-    if (this.refreshHandle) clearInterval(this.refreshHandle);
-  }
-
-  loadGardens(): void {
-    this.api.getGardens().subscribe((list) => {
-      this.gardens.set(list);
-      if (list.length > 0 && !this.selectedGardenId()) {
-        this.selectedGardenId.set(list[0].id);
-        this.loadDashboard(list[0].id);
-      }
+    this.api.getGardens().subscribe({
+      next: (list) => {
+        this.gardens.set(list);
+        this.loading.set(false);
+        if (list.length > 0) {
+          this.selectedGardenId.set(list[0].id);
+          this.loadDashboard(list[0].id);
+        }
+      },
+      error: () => this.loading.set(false)
     });
+  }
+
+  firstName(): string {
+    return (this.auth.currentUser()?.fullName || 'Jardinier').split(' ')[0];
   }
 
   onSelectGarden(id: number): void {
@@ -333,73 +223,28 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   loadDashboard(gardenId: number): void {
-    this.api.getDashboard(gardenId).subscribe((res) => {
-      this.dashboard.set(res);
-      for (const z of res.zones) {
-        if (!this.irrigationDurations[z.id]) this.irrigationDurations[z.id] = 60;
-      }
+    this.api.getDashboard(gardenId).subscribe({
+      next: (res) => this.dashboard.set(res),
+      error: () => {}
     });
   }
 
-  createGarden(): void {
-    this.api.createGarden({
-      name: this.newGardenName,
-      city: this.newGardenCity,
-      surfaceM2: this.newGardenSurface
-    }).subscribe((g) => {
-      this.showNewGarden.set(false);
-      this.newGardenName = '';
-      this.loadGardens();
-      this.onSelectGarden(g.id);
-    });
-  }
-
-  createZone(): void {
+  resolveAlert(id: number): void {
     const gId = this.selectedGardenId();
-    if (!gId) return;
-    this.api.createZone(gId, {
-      name: this.newZoneName,
-      soilType: this.newZoneSoil,
-      moistureThreshold: this.newZoneThreshold,
-      autoIrrigationEnabled: true
-    }).subscribe(() => {
-      this.showNewZone.set(false);
-      this.newZoneName = '';
-      this.loadDashboard(gId);
-    });
-  }
-
-  toggleAutoIrrigation(zone: ZoneTelemetryDto): void {
-    const gId = this.selectedGardenId();
-    if (!gId) return;
-    this.api.updateZoneSettings(zone.id, { autoIrrigationEnabled: !zone.autoIrrigationEnabled }).subscribe(() => {
-      this.loadDashboard(gId);
-    });
-  }
-
-  irrigate(zoneId: number): void {
-    const gId = this.selectedGardenId();
-    const duration = this.irrigationDurations[zoneId] || 60;
-    this.api.irrigateZone(zoneId, duration).subscribe((log) => {
-      this.toastMessage.set(`Arrosage manuel lancé (${log.durationSeconds}s, ${log.waterUsedLiters} L).`);
+    this.api.resolveAlert(id).subscribe(() => {
       if (gId) this.loadDashboard(gId);
     });
   }
 
-  simulate(zoneId: number, scenario: 'DRY_SOIL' | 'WATER_LEAK'): void {
-    const gId = this.selectedGardenId();
-    this.api.simulateScenario(zoneId, scenario).subscribe(() => {
-      this.toastMessage.set(scenario === 'DRY_SOIL'
-        ? 'Scénario Sol Sec simulé (18%) : alerte créée et règle automatique évaluée.'
-        : 'Scénario Fuite d’eau simulé (17.5 L/min) : alerte CRITICAL générée !');
-      if (gId) this.loadDashboard(gId);
-    });
+  avgMoisture(): number {
+    const zs = this.dashboard()?.zones ?? [];
+    if (!zs.length) return 0;
+    return Math.round(zs.reduce((sum, z) => sum + Number(z.latestSoilMoisturePct || 0), 0) / zs.length);
   }
 
-  resolveAlert(alertId: number): void {
-    const gId = this.selectedGardenId();
-    this.api.resolveAlert(alertId).subscribe(() => {
-      if (gId) this.loadDashboard(gId);
-    });
+  avgTemp(): number {
+    const zs = this.dashboard()?.zones ?? [];
+    if (!zs.length) return 0;
+    return Math.round((zs.reduce((sum, z) => sum + Number(z.latestTemperatureC || 0), 0) / zs.length) * 10) / 10;
   }
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+﻿import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
@@ -13,10 +13,10 @@ import { ChartCardComponent } from '../../../shared/components/chart-card/chart-
   template: `
     <div class="space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h2 class="font-display text-xl sm:text-2xl text-[#3B3689]">{{ 'CLIENT.WATER_REPORT_TITLE' | translate }}</h2>
+        <h2 class="font-display text-xl sm:text-2xl text-[#59358F]">{{ 'CLIENT.WATER_REPORT_TITLE' | translate }}</h2>
         <div class="flex items-center gap-2">
           <select [ngModel]="selectedGardenId()" (ngModelChange)="loadReport($event)"
-                  class="flex-1 sm:flex-none min-h-[44px] bg-white border border-[#3B3689]/20 rounded-xl px-3.5 py-2 font-sans text-sm font-semibold text-[#3B3689]">
+                  class="flex-1 sm:flex-none min-h-[44px] bg-white border border-[#59358F]/20 rounded-xl px-3.5 py-2 font-sans text-sm font-semibold text-[#59358F]">
             @for (g of gardens(); track g.id) {
               <option [ngValue]="g.id">{{ g.name }}</option>
             }
@@ -29,7 +29,7 @@ import { ChartCardComponent } from '../../../shared/components/chart-card/chart-
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div class="mg-card p-3.5 sm:p-5">
             <p class="font-data text-[11px] sm:text-xs text-slate-500">Eau IA utilisée</p>
-            <p class="font-data text-2xl sm:text-3xl font-bold text-[#3B3689] mt-1">{{ r.smartWaterUsedLiters }} L</p>
+            <p class="font-data text-2xl sm:text-3xl font-bold text-[#59358F] mt-1">{{ r.smartWaterUsedLiters }} L</p>
           </div>
           <div class="mg-card p-3.5 sm:p-5">
             <p class="font-data text-[11px] sm:text-xs text-slate-500">Arrosage classique</p>
@@ -37,11 +37,11 @@ import { ChartCardComponent } from '../../../shared/components/chart-card/chart-
           </div>
           <div class="mg-card p-3.5 sm:p-5">
             <p class="font-data text-[11px] sm:text-xs text-slate-500">Eau préservée</p>
-            <p class="font-data text-xl sm:text-3xl font-bold text-[#9AA781] mt-1">{{ r.litersSaved }} L (-{{ r.savingsPercent }}%)</p>
+            <p class="font-data text-xl sm:text-3xl font-bold text-[#4B8B59] mt-1">{{ r.litersSaved }} L (-{{ r.savingsPercent }}%)</p>
           </div>
           <div class="mg-card p-3.5 sm:p-5">
             <p class="font-data text-[11px] sm:text-xs text-slate-500">Économie (30j)</p>
-            <p class="font-data text-2xl sm:text-3xl font-bold text-[#E7C34A] mt-1">{{ r.estimatedSavingsMad }} MAD</p>
+            <p class="font-data text-2xl sm:text-3xl font-bold text-[#D9B24C] mt-1">{{ r.estimatedSavingsMad }} MAD</p>
           </div>
         </div>
 
@@ -57,11 +57,11 @@ import { ChartCardComponent } from '../../../shared/components/chart-card/chart-
           @for (log of r.logs; track log.id) {
             <div class="mg-card p-4 flex items-center justify-between gap-3">
               <div>
-                <p class="font-sans font-semibold text-sm text-[#3B3689]">{{ log.zoneName }}</p>
+                <p class="font-sans font-semibold text-sm text-[#59358F]">{{ log.zoneName }}</p>
                 <p class="font-data text-xs text-slate-500">{{ log.createdAt | date:'short' }} · {{ log.triggerType }}</p>
               </div>
               <div class="text-end font-data shrink-0">
-                <p class="font-bold text-sm text-[#3B3689]">{{ log.waterUsedLiters }} L</p>
+                <p class="font-bold text-sm text-[#59358F]">{{ log.waterUsedLiters }} L</p>
                 <p class="text-[11px] text-slate-400">{{ log.durationSeconds }}s</p>
               </div>
             </div>
@@ -71,11 +71,11 @@ import { ChartCardComponent } from '../../../shared/components/chart-card/chart-
         <!-- Desktop Table (lg+) -->
         <div class="hidden lg:block mg-card overflow-hidden">
           <div class="p-4 border-b border-slate-100">
-            <h3 class="font-display text-lg text-[#3B3689]">Historique détaillé des déclenchements</h3>
+            <h3 class="font-display text-lg text-[#59358F]">Historique détaillé des déclenchements</h3>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
-              <thead class="bg-[#F3F0F8] text-[#3B3689] font-data text-xs uppercase">
+              <thead class="bg-[#F3EDFC] text-[#59358F] font-data text-xs uppercase">
                 <tr>
                   <th class="px-5 py-3 text-start">Date</th>
                   <th class="px-5 py-3 text-start">Zone</th>
@@ -88,9 +88,9 @@ import { ChartCardComponent } from '../../../shared/components/chart-card/chart-
                 @for (log of r.logs; track log.id) {
                   <tr>
                     <td class="px-5 py-3 text-xs text-slate-500">{{ log.createdAt | date:'medium' }}</td>
-                    <td class="px-5 py-3 font-medium text-[#3B3689]">{{ log.zoneName }}</td>
+                    <td class="px-5 py-3 font-medium text-[#59358F]">{{ log.zoneName }}</td>
                     <td class="px-5 py-3">
-                      <span class="px-2.5 py-0.5 rounded-full text-xs bg-[#F3F0F8] text-[#3B3689]">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs bg-[#F3EDFC] text-[#59358F]">
                         {{ log.triggerType }}
                       </span>
                     </td>
@@ -118,7 +118,7 @@ export class WaterReportsComponent implements OnInit {
     {
       label: 'Litres utilisés',
       data: (this.report()?.dailyBreakdown ?? []).map((p) => p.liters),
-      backgroundColor: '#3B3689',
+      backgroundColor: '#59358F',
       borderRadius: 8
     }
   ]);

@@ -5,17 +5,27 @@ module.exports = {
     extend: {
       colors: {
         mg: {
-          primary: "#3B3689",
-          secondary: "#7371AD",
-          sage: "#9AA781",
-          lavender: "#F3F0F8",
-          amber: "#E7C34A"
+          primary: "#59358F",
+          "primary-dark": "#432570",
+          "primary-light": "#7853AE",
+          lavender: "#F3EDFC",
+          soft: "#E9DDF7",
+          ink: "#292044",
+          muted: "#6E6288",
+          green: "#4B8B59",
+          "green-soft": "#EAF5EC",
+          sage: "#759E7B",
+          amber: "#D9B24C"
         }
       },
       fontFamily: {
-        display: ['"Abril Fatface"', "serif"],
-        serif: ['"Lora"', '"Times New Roman"', "serif"],
-        sans: ['"Inter"', "Arial", "sans-serif"]
+        display: ['"Playfair Display"', '"Lora"', "Georgia", "serif"],
+        serif: ['"Lora"', "Georgia", "serif"],
+        sans: ['"Plus Jakarta Sans"', '"Inter"', "Arial", "sans-serif"]
+      },
+      boxShadow: {
+        mg: "0 10px 30px -10px rgba(89, 53, 143, 0.14)",
+        "mg-lg": "0 20px 50px -15px rgba(89, 53, 143, 0.22)"
       }
     }
   },

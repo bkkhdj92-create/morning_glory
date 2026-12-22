@@ -20,12 +20,14 @@ public class GeminiChatModel implements ChatModel {
     private final RestClient restClient;
     private final String apiKey;
     private final String model;
-    private final MockChatModel fallbackModel = new MockChatModel();
+    private final MockChatModel fallbackModel;
 
     public GeminiChatModel(@Value("${app.gemini.api-key:}") String apiKey,
-                           @Value("${app.gemini.model:gemini-1.5-flash}") String model) {
+                           @Value("${app.gemini.model:}") String model,
+                           org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.apiKey = apiKey;
         this.model = model;
+        this.fallbackModel = new MockChatModel(jdbc);
         this.restClient = RestClient.builder()
                 .baseUrl("https://generativelanguage.googleapis.com")
                 .build();
@@ -34,8 +36,8 @@ public class GeminiChatModel implements ChatModel {
     @Override
     @SuppressWarnings("unchecked")
     public ChatModelResult generateReply(String userMessage, GardenContextSnapshot context) {
-        if (apiKey == null || apiKey.isBlank()) {
-            log.warn("GEMINI_API_KEY absente : bascule automatique sur l'analyse locale.");
+        if (apiKey == null || apiKey.isBlank() || model == null || model.isBlank()) {
+            log.warn("GEMINI_API_KEY ou GEMINI_MODEL absente : bascule automatique sur la base de connaissances locale.");
             return fallbackModel.generateReply(userMessage, context);
         }
 

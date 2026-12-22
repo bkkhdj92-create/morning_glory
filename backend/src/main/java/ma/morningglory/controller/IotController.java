@@ -57,4 +57,10 @@ public class IotController {
         boolean isAdmin = user.getRole() == Role.ROLE_ADMIN;
         return ResponseEntity.ok(cameraAiService.analyzePlantImage(gardenId, zoneId, user.getId(), isAdmin, image, frameSource));
     }
+
+    @GetMapping("/cameras/history")
+    public ResponseEntity<java.util.List<java.util.Map<String, Object>>> getDiagnosisHistory(
+            @AuthenticationPrincipal CustomUserDetails user) {
+        return ResponseEntity.ok(cameraAiService.getDiagnosisHistory(user.getId()));
+    }
 }
